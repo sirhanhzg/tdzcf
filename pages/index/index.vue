@@ -139,9 +139,9 @@
             <text class="rx-sub">填写患者信息与药品，提交后进入药师审核</text>
           </view>
 
-          <!-- 处方类型 -->
+          <!-- 药品类型 -->
           <view class="rx-card">
-            <view class="rx-card-title">处方类型</view>
+            <view class="rx-card-title">药品类型</view>
             <view class="rx-row">
               <view class="rx-radio" :class="{ on: rxForm.preType === 1 }" @click="rxForm.preType = 1">西/中成药</view>
               <view class="rx-radio" :class="{ on: rxForm.preType === 2 }" @click="rxForm.preType = 2">中药</view>
@@ -150,21 +150,51 @@
 
           <!-- 患者信息 -->
           <view class="rx-card">
-            <view class="rx-card-title">患者信息</view>
+            <view class="rx-card-title">
+              <text>患者信息</text>
+              <view class="rx-age-switch">
+                <view class="rx-radio sm dot" :class="{ on: rxForm.six === 1 }" @click="switchAge(1)"><text class="rx-dot" :class="{ on: rxForm.six === 1 }"></text>6岁及以上</view>
+                <view class="rx-radio sm dot" :class="{ on: rxForm.six === 0 }" @click="switchAge(0)"><text class="rx-dot" :class="{ on: rxForm.six === 0 }"></text>6岁以下</view>
+              </view>
+            </view>
             <view class="rx-grid">
-              <view class="rx-field"><text class="rx-label">姓名</text><input class="rx-input" v-model="rxForm.name" placeholder="请输入姓名" /></view>
-              <view class="rx-field"><text class="rx-label">性别</text>
+              <!-- 姓名：可输入，也可点放大镜查询 -->
+              <view class="rx-field">
+                <text class="rx-label req">姓名</text>
+                <input class="rx-input" v-model="rxForm.name" placeholder="请输入内容" />
+                <text class="rx-icon-btn" @click="openMember">⌕</text>
+              </view>
+              <view class="rx-field"><text class="rx-label req">性别</text>
                 <view class="rx-row inline">
-                  <view class="rx-radio sm" :class="{ on: rxForm.sex === 1 }" @click="rxForm.sex = 1">男</view>
-                  <view class="rx-radio sm" :class="{ on: rxForm.sex === 0 }" @click="rxForm.sex = 0">女</view>
+                  <view class="rx-radio sm dot" :class="{ on: rxForm.sex === 1 }" @click="rxForm.sex = 1"><text class="rx-dot" :class="{ on: rxForm.sex === 1 }"></text>男</view>
+                  <view class="rx-radio sm dot" :class="{ on: rxForm.sex === 0 }" @click="rxForm.sex = 0"><text class="rx-dot" :class="{ on: rxForm.sex === 0 }"></text>女</view>
                 </view>
               </view>
-              <view class="rx-field"><text class="rx-label">年龄</text><input class="rx-input" v-model="rxForm.oldyear" placeholder="岁" /></view>
-              <view class="rx-field"><text class="rx-label">手机号</text><input class="rx-input" v-model="rxForm.tell" placeholder="请输入手机号" /></view>
-              <view class="rx-field full"><text class="rx-label">身份证号</text><input class="rx-input" v-model="rxForm.idno" placeholder="请输入身份证号" /></view>
-              <view class="rx-field full"><text class="rx-label">主诉</text><input class="rx-input" v-model="rxForm.memo" placeholder="请输入主诉" /></view>
-              <view class="rx-field full"><text class="rx-label">过敏史</text><input class="rx-input" v-model="rxForm.allergy" placeholder="请输入过敏史" /></view>
-              <view class="rx-field full"><text class="rx-label">诊断</text><input class="rx-input" v-model="rxForm.diag" placeholder="请输入诊断" /></view>
+
+              <!-- 6岁及以上：只填年龄（岁） -->
+              <view class="rx-field" v-if="rxForm.six === 1"><text class="rx-label req">年龄</text><input class="rx-input" v-model="rxForm.oldyear" placeholder="请输入年龄" /></view>
+
+              <!-- 6岁以下：年龄拆成岁+月，另有体重、监护人 -->
+              <view class="rx-field" v-else><text class="rx-label req">年龄</text>
+                <input class="rx-input mini" v-model="rxForm.oldyear" placeholder="岁" /><text class="rx-unit">岁</text>
+                <input class="rx-input mini" v-model="rxForm.oldmth" placeholder="月" /><text class="rx-unit">月</text>
+              </view>
+              <view class="rx-field" v-if="rxForm.six === 0"><text class="rx-label req">体重</text><input class="rx-input" v-model="rxForm.wht" placeholder="请输入体重" /><text class="rx-unit">kg</text></view>
+
+              <view class="rx-field" v-if="rxForm.six === 1"><text class="rx-label">手机号</text><input class="rx-input" v-model="rxForm.tell" placeholder="请输入手机号码" /></view>
+              <view class="rx-field"><text class="rx-label">证件号</text><input class="rx-input" v-model="rxForm.idno" placeholder="请输入证件号码" /></view>
+
+              <view class="rx-field child-only" v-if="rxForm.six === 0"><text class="rx-label req">监护人姓名</text><input class="rx-input" v-model="rxForm.guardian" placeholder="请输入监护人姓名" /></view>
+              <view class="rx-field child-only" v-if="rxForm.six === 0"><text class="rx-label req">监护人证件号</text><input class="rx-input" v-model="rxForm.guardianidno" placeholder="请输入证件号码" /></view>
+              <view class="rx-field child-only" v-if="rxForm.six === 0"><text class="rx-label req">监护人手机号</text><input class="rx-input" v-model="rxForm.guardianph" placeholder="请输入监护人手机号" /></view>
+
+              <view class="rx-field"><text class="rx-label">地址</text><input class="rx-input" v-model="rxForm.addr" placeholder="请输入地址" /></view>
+
+              <!-- 主诉：可填可选，点图标打开系统分类标签 -->
+              <view class="rx-field"><text class="rx-label">主诉</text><input class="rx-input" v-model="rxForm.memo" placeholder="请输入主诉" /><text class="rx-icon-btn" @click="openDict('主诉')">▤</text></view>
+              <!-- 过敏史：可填可选，默认无过敏史，点图标打开系统分类标签 -->
+              <view class="rx-field"><text class="rx-label req">过敏史</text><input class="rx-input" v-model="rxForm.allergy" placeholder="请输入过敏史" /><text class="rx-icon-btn" @click="openDict('过敏史')">▤</text></view>
+              <view class="rx-field"><text class="rx-label">诊断</text><input class="rx-input" v-model="rxForm.diag" placeholder="请输入诊断" /></view>
             </view>
           </view>
 
@@ -212,6 +242,56 @@
           </view>
         </view>
 
+        <!-- 患者查询弹层 -->
+        <view class="goods-mask" v-if="memberPanel" @click="closeMember">
+          <view class="goods-panel" @click.stop>
+            <view class="gp-head">
+              <text class="gp-title">查询患者</text>
+              <text class="gp-close" @click="closeMember">关闭</text>
+            </view>
+            <view class="gp-search">
+              <input class="gp-input" v-model="memberKeyword" placeholder="输入姓名/手机号/证件号搜索" @confirm="searchMember" />
+              <view class="gp-search-btn" @click="searchMember">查询</view>
+            </view>
+            <scroll-view class="gp-list" scroll-y>
+              <view v-if="memberLoading" class="gp-empty">加载中…</view>
+              <view v-else-if="memberList.length === 0" class="gp-empty">暂无记录，可直接手动填写姓名</view>
+              <view class="gp-item" v-for="(m, i) in memberList" :key="i" @click="pickMember(m)">
+                <view class="gp-item-l">
+                  <text class="gp-name">{{ m.name }} · {{ m.sex === 0 ? '女' : '男' }}</text>
+                  <text class="gp-spec">{{ m.tell || m.idno || '无联系方式' }} · {{ m.source === 'member' ? '会员' : '历史处方' }}</text>
+                </view>
+                <text class="gp-add">选中</text>
+              </view>
+            </scroll-view>
+          </view>
+        </view>
+
+        <!-- 系统分类标签选择弹层（主诉 / 过敏史） -->
+        <view class="goods-mask" v-if="dictPanel" @click="closeDict">
+          <view class="goods-panel dict-panel" @click.stop>
+            <view class="gp-head">
+              <text class="gp-title">选择{{ dictCategory }}</text>
+              <text class="gp-close" @click="closeDict">关闭</text>
+            </view>
+            <view class="dict-selected">
+              <text class="dict-sel-label">已选中：</text>
+              <text class="dict-sel-value">{{ dictPicked || '暂无选择' }}</text>
+            </view>
+            <view class="dict-group">
+              <text class="dict-group-title">常见{{ dictCategory }}（系统分类）</text>
+              <view class="dict-tags">
+                <text class="dict-tag" v-for="(t, i) in dictList" :key="i"
+                      :class="{ on: dictPicked === t }" @click="dictPicked = t">{{ t }}</text>
+              </view>
+            </view>
+            <view class="dict-foot">
+              <view class="dict-cancel" @click="closeDict">取消</view>
+              <view class="dict-ok" @click="confirmDict">确认选择</view>
+            </view>
+          </view>
+        </view>
+
         <view class="page-foot">© 2026 知生堂 · 处方审核与数据分析平台</view>
       </scroll-view>
     </view>
@@ -221,8 +301,11 @@
 
 <script>
 import LoginView from '@/components/login-view.vue'
-import { getNums, getChart, getExpire, getRxGoods, saveRx } from '@/common/api'
+import { getNums, getChart, getExpire, getRxGoods, saveRx, getDict, getMember } from '@/common/api'
 import { getUser, getToken, clearAuth } from '@/common/auth'
+
+/** 回填取值：null/undefined 归一为空串 */
+function sVal(v) { return v === null || v === undefined ? '' : String(v) }
 
 export default {
   components: { LoginView },
@@ -247,10 +330,11 @@ export default {
       currentView: 'home',
       // 处方申请-患者信息（对应 save_b_rx 的 bill 参数）
       rxForm: {
-        preType: 1,       // 1 西/中成药 2 中药 -> msort
+        preType: 1,       // 药品类型：1 西/中成药 2 中药 -> msort
+        six: 1,           // 1 6岁及以上（默认） 0 6岁以下 -> save_b_rx.six
         name: '', sex: 1, oldyear: '', oldmth: '', wht: '',
         idsort: 1, idno: '', guardian: '', guardianidsort: 0, guardianidno: '', guardianph: '',
-        addr: '', tell: '', allergy: '', total: '', memo: '', imgurl: '',
+        addr: '', tell: '', allergy: '无过敏史', total: '', memo: '', imgurl: '',
         askway: 0, fvisit: 1, diag: ''
       },
       // 处方申请-药品明细
@@ -260,7 +344,17 @@ export default {
       goodsKeyword: '',
       goodsList: [],
       goodsLoading: false,
-      rxSaving: false
+      rxSaving: false,
+      // 患者查询弹层
+      memberPanel: false,
+      memberKeyword: '',
+      memberList: [],
+      memberLoading: false,
+      // 系统分类标签弹层（主诉 / 过敏史）
+      dictPanel: false,
+      dictCategory: '主诉',
+      dictList: [],
+      dictPicked: ''
     }
   },
   computed: {
@@ -382,6 +476,71 @@ export default {
       }
     },
     /* ====== 处方申请 ====== */
+    /** 切换 6岁及以上 / 6岁以下：清空不适用字段，过敏史保留默认 */
+    switchAge(six) {
+      if (this.rxForm.six === six) return
+      this.rxForm.six = six
+      this.rxForm.oldyear = ''
+      this.rxForm.oldmth = ''
+      this.rxForm.wht = ''
+      this.rxForm.guardian = ''
+      this.rxForm.guardianidsort = 0
+      this.rxForm.guardianidno = ''
+      this.rxForm.guardianph = ''
+      this.rxForm.tell = ''
+    },
+    /** 打开患者查询弹层 */
+    openMember() {
+      this.memberPanel = true
+      this.memberKeyword = this.rxForm.name || ''
+      this.memberList = []
+      if (this.memberKeyword) this.searchMember()
+    },
+    closeMember() { this.memberPanel = false },
+    searchMember() {
+      this.memberLoading = true
+      getMember({ keyword: this.memberKeyword }).then((res) => {
+        this.memberList = res.data || []
+        this.memberLoading = false
+      }).catch((err) => { this.memberLoading = false; this.handleAuthError(err) })
+    },
+    /** 选中患者记录回填表单（含 6 岁分段） */
+    pickMember(m) {
+      const f = this.rxForm
+      f.name = m.name || ''
+      f.sex = (m.sex === 0 || m.sex === '女') ? 0 : 1
+      f.oldyear = sVal(m.oldyear)
+      f.oldmth = sVal(m.oldmth)
+      f.wht = sVal(m.wht)
+      f.idno = sVal(m.idno)
+      f.guardian = sVal(m.guardian)
+      f.guardianidno = sVal(m.guardianidno)
+      f.guardianph = sVal(m.guardianph)
+      f.addr = sVal(m.addr)
+      f.tell = sVal(m.tell)
+      f.memo = sVal(m.memo)
+      f.allergy = sVal(m.allergy) || '无过敏史'
+      f.diag = sVal(m.diag)
+      if (m.six === 0 || m.six === 1) f.six = Number(m.six)
+      this.memberPanel = false
+      uni.showToast({ icon: 'none', title: '已回填：' + f.name })
+    },
+    /** 打开系统分类标签弹层（主诉 / 过敏史） */
+    openDict(cat) {
+      this.dictCategory = cat
+      this.dictPicked = cat === '过敏史' ? (this.rxForm.allergy || '无过敏史') : (this.rxForm.memo || '')
+      this.dictList = []
+      this.dictPanel = true
+      getDict({ category: cat }).then((res) => {
+        this.dictList = res.data || []
+      }).catch((err) => this.handleAuthError(err))
+    },
+    closeDict() { this.dictPanel = false },
+    confirmDict() {
+      if (this.dictCategory === '过敏史') this.rxForm.allergy = this.dictPicked || '无过敏史'
+      else this.rxForm.memo = this.dictPicked
+      this.dictPanel = false
+    },
     /** 打开药品选择弹层 */
     openGoods() {
       this.goodsPanel = true
@@ -419,10 +578,11 @@ export default {
         uni.showToast({ icon: 'none', title: '请添加药品' }); return
       }
       this.rxSaving = true
-      // msort 用 preType：1 西中成药 / 2 中药；six=性别；askway=问诊方式；fvisit=复诊
+      // msort 药品类型：1 西中成药 / 2 中药；six 是"是否6岁以上"(1/0)， sex 才是性别；askway=问诊方式；fvisit=复诊
       const bill = Object.assign({}, this.rxForm, {
         msort: Number(this.rxForm.preType) - 1,
-        six: Number(this.rxForm.sex)
+        six: Number(this.rxForm.six),
+        sex: Number(this.rxForm.sex)
       })
       saveRx({ bill, items: this.rxItems }).then((res) => {
         this.rxSaving = false
@@ -441,8 +601,11 @@ export default {
     /** 重置处方表单 */
     resetRxForm() {
       this.rxItems = []
-      this.rxForm.name = ''; this.rxForm.oldyear = ''; this.rxForm.tell = ''
-      this.rxForm.idno = ''; this.rxForm.allergy = ''; this.rxForm.diag = ''; this.rxForm.memo = ''
+      this.rxForm.six = 1; this.rxForm.preType = 1; this.rxForm.sex = 1
+      this.rxForm.name = ''; this.rxForm.oldyear = ''; this.rxForm.oldmth = ''; this.rxForm.wht = ''
+      this.rxForm.guardian = ''; this.rxForm.guardianidno = ''; this.rxForm.guardianph = ''
+      this.rxForm.tell = ''; this.rxForm.idno = ''; this.rxForm.addr = ''
+      this.rxForm.allergy = '无过敏史'; this.rxForm.diag = ''; this.rxForm.memo = ''
     },
     loadChart() {
       getChart(this.days).then((res) => { this.chartData = res.data || [] }).catch((err) => this.handleAuthError(err))
@@ -685,10 +848,29 @@ export default {
 .rx-field { width: 46%; display: flex; align-items: center; }
 .rx-field.full { width: 96%; }
 .rx-label { width: 140rpx; font-size: 26rpx; color: #4a463e; flex-shrink: 0; }
+.rx-field.child-only .rx-label { width: 180rpx; }
+.rx-label.req::before { content: '*'; color: #b04a3a; margin-right: 6rpx; }
 .rx-input {
   flex: 1; height: 72rpx; padding: 0 20rpx; font-size: 26rpx; color: #3a352c;
   border: 2rpx solid #e4ddca; border-radius: 8rpx; background: #fff;
 }
+.rx-input.mini { flex: none; width: 120rpx; text-align: center; padding: 0 8rpx; }
+.rx-unit { font-size: 24rpx; color: #7d7563; margin: 0 12rpx 0 8rpx; }
+.rx-icon-btn {
+  width: 64rpx; height: 72rpx; line-height: 72rpx; text-align: center;
+  font-size: 34rpx; color: #307a53; border: 2rpx solid #e4ddca;
+  border-left: none; border-radius: 0 8rpx 8rpx 0; background: #f7f3e9; flex-shrink: 0;
+}
+.rx-age-switch { display: flex; gap: 16rpx; }
+.rx-radio.dot { display: flex; align-items: center; gap: 8rpx; }
+.rx-dot {
+  width: 22rpx; height: 22rpx; border: 2rpx solid #b9ad8f; border-radius: 50%;
+  display: inline-block; background: #fff;
+}
+.rx-dot.on { border-color: #fff; background: #fff; box-shadow: inset 0 0 0 4px #fff; }
+.rx-radio.dot.on .rx-dot { border-color: #fff; }
+.rx-radio.dot:not(.on) .rx-dot { border-color: #b9ad8f; background: #fff; }
+.rx-radio.dot.on { background: #e07a3f; border-color: #e07a3f; color: #fff; }
 .rx-add-btn {
   font-size: 26rpx; color: #fff; background: #307a53;
   padding: 10rpx 26rpx; border-radius: 8rpx;
@@ -739,6 +921,23 @@ export default {
 .gp-name { font-size: 28rpx; color: #3a352c; }
 .gp-spec { font-size: 24rpx; color: #8a8272; margin-top: 8rpx; }
 .gp-add { font-size: 26rpx; color: #307a53; }
+
+/* 系统分类标签弹层 */
+.dict-panel { height: auto; max-height: 84vh; }
+.dict-selected { display: flex; align-items: center; padding: 12rpx 0 24rpx; border-bottom: 1rpx solid #eee6d4; }
+.dict-sel-label { font-size: 26rpx; color: #7d7563; margin-right: 20rpx; }
+.dict-sel-value { font-size: 26rpx; color: #307a53; background: #eef4f0; padding: 8rpx 24rpx; border-radius: 6rpx; }
+.dict-group { padding: 24rpx 0; }
+.dict-group-title { font-size: 28rpx; font-weight: 600; color: #4a463e; }
+.dict-tags { display: flex; flex-wrap: wrap; gap: 14rpx; margin-top: 20rpx; }
+.dict-tag {
+  font-size: 24rpx; color: #5a89b8; background: #eaf2fb;
+  padding: 10rpx 22rpx; border-radius: 8rpx;
+}
+.dict-tag.on { background: #307a53; color: #fff; }
+.dict-foot { display: flex; justify-content: center; gap: 30rpx; padding-top: 20rpx; border-top: 1rpx solid #eee6d4; }
+.dict-cancel { font-size: 26rpx; color: #7d7563; background: #f0eadb; padding: 16rpx 60rpx; border-radius: 8rpx; }
+.dict-ok { font-size: 26rpx; color: #fff; background: #e07a3f; padding: 16rpx 60rpx; border-radius: 8rpx; }
 
 @media (max-width: 900px) {
   .date-con { display: none; }

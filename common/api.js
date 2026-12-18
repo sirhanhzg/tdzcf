@@ -57,6 +57,18 @@ export function getRxDetail(no) {
   return request('/tdzcf/rx/detail', 'POST', { no })
 }
 
+/** 系统分类字典：category = 主诉 / 过敏史，返回标签字符串数组 */
+export function getDict(params) {
+  if (USE_MOCK) return Promise.resolve({ code: 200, msg: '成功', data: [] })
+  return request('/tdzcf/dict', 'POST', params || {})
+}
+
+/** 患者查询：keyword 姓名/手机/证件号，返回可回填的患者记录 */
+export function getMember(params) {
+  if (USE_MOCK) return Promise.resolve({ code: 200, msg: '成功', data: [] })
+  return request('/tdzcf/member', 'POST', params || {})
+}
+
 /* ==================== 演示数据（后端未启动时使用） ==================== */
 
 function mockLogin(ph, pwd) {
