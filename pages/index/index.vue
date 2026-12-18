@@ -62,7 +62,8 @@
 
       <!-- ============ 主内容区 ============ -->
       <scroll-view class="content" scroll-y>
-        <view class="home-index-container">
+        <!-- 视图1：工作台首页统计 -->
+        <view class="home-index-container" v-if="currentView === 'home'">
           <!-- 审方统计 -->
           <view class="title-row">
             <text class="tr-title">审方统计</text>
@@ -130,6 +131,87 @@
             </view>
           </view>
         </view>
+
+        <!-- 视图2：处方申请 -->
+        <view class="rx-apply" v-else-if="currentView === 'rxApply'">
+          <view class="rx-head">
+            <text class="rx-title">处方申请</text>
+            <text class="rx-sub">填写患者信息与药品，提交后进入药师审核</text>
+          </view>
+
+          <!-- 处方类型 -->
+          <view class="rx-card">
+            <view class="rx-card-title">处方类型</view>
+            <view class="rx-row">
+              <view class="rx-radio" :class="{ on: rxForm.preType === 1 }" @click="rxForm.preType = 1">西/中成药</view>
+              <view class="rx-radio" :class="{ on: rxForm.preType === 2 }" @click="rxForm.preType = 2">中药</view>
+            </view>
+          </view>
+
+          <!-- 患者信息 -->
+          <view class="rx-card">
+            <view class="rx-card-title">患者信息</view>
+            <view class="rx-grid">
+              <view class="rx-field"><text class="rx-label">姓名</text><input class="rx-input" v-model="rxForm.name" placeholder="请输入姓名" /></view>
+              <view class="rx-field"><text class="rx-label">性别</text>
+                <view class="rx-row inline">
+                  <view class="rx-radio sm" :class="{ on: rxForm.sex === 1 }" @click="rxForm.sex = 1">男</view>
+                  <view class="rx-radio sm" :class="{ on: rxForm.sex === 0 }" @click="rxForm.sex = 0">女</view>
+                </view>
+              </view>
+              <view class="rx-field"><text class="rx-label">年龄</text><input class="rx-input" v-model="rxForm.oldyear" placeholder="岁" /></view>
+              <view class="rx-field"><text class="rx-label">手机号</text><input class="rx-input" v-model="rxForm.tell" placeholder="请输入手机号" /></view>
+              <view class="rx-field full"><text class="rx-label">身份证号</text><input class="rx-input" v-model="rxForm.idno" placeholder="请输入身份证号" /></view>
+              <view class="rx-field full"><text class="rx-label">主诉</text><input class="rx-input" v-model="rxForm.memo" placeholder="请输入主诉" /></view>
+              <view class="rx-field full"><text class="rx-label">过敏史</text><input class="rx-input" v-model="rxForm.allergy" placeholder="请输入过敏史" /></view>
+              <view class="rx-field full"><text class="rx-label">诊断</text><input class="rx-input" v-model="rxForm.diag" placeholder="请输入诊断" /></view>
+            </view>
+          </view>
+
+          <!-- 药品信息 -->
+          <view class="rx-card">
+            <view class="rx-card-title">
+              <text>药品信息</text>
+              <view class="rx-add-btn" @click="openGoods">+ 添加药品</view>
+            </view>
+            <view v-if="rxItems.length === 0" class="rx-empty">暂无药品，请点击"添加药品"选择</view>
+            <view v-else class="rx-item" v-for="(it, idx) in rxItems" :key="idx">
+              <view class="ri-line"><text class="ri-name">{{ it.名称 }}</text><text class="ri-spec">{{ it.规格 }}</text>
+                <text class="ri-del" @click="removeRxItem(idx)">移除</text></view>
+              <view class="ri-meta">数量 {{ it.数量 }}{{ it.单位 }} · {{ it.用法 }} · {{ it.用量 }}{{ it.剂量单位 }} · {{ it.给药途径 }} · {{ it.用药天数 }}天</view>
+            </view>
+          </view>
+
+          <view class="rx-submit-row">
+            <view class="rx-submit" :class="{ disabled: rxSaving }" @click="submitRx">{{ rxSaving ? '提交中…' : '提交申请' }}</view>
+          </view>
+        </view>
+
+        <!-- 药品选择弹层 -->
+        <view class="goods-mask" v-if="goodsPanel" @click="closeGoods">
+          <view class="goods-panel" @click.stop>
+            <view class="gp-head">
+              <text class="gp-title">选择药品</text>
+              <text class="gp-close" @click="closeGoods">关闭</text>
+            </view>
+            <view class="gp-search">
+              <input class="gp-input" v-model="goodsKeyword" placeholder="输入药品名称/助记码/条码搜索" @confirm="searchGoods" />
+              <view class="gp-search-btn" @click="searchGoods">查询</view>
+            </view>
+            <scroll-view class="gp-list" scroll-y>
+              <view v-if="goodsLoading" class="gp-empty">加载中…</view>
+              <view v-else-if="goodsList.length === 0" class="gp-empty">暂无药品数据</view>
+              <view class="gp-item" v-for="(g, i) in goodsList" :key="i" @click="addRxItem(g)">
+                <view class="gp-item-l">
+                  <text class="gp-name">{{ g['名称'] }}</text>
+                  <text class="gp-spec">{{ g['规格'] }} · {{ g['单位'] }} · {{ g['成分类别'] }}</text>
+                </view>
+                <text class="gp-add">选择</text>
+              </view>
+            </scroll-view>
+          </view>
+        </view>
+
         <view class="page-foot">© 2026 知生堂 · 处方审核与数据分析平台</view>
       </scroll-view>
     </view>
@@ -139,7 +221,7 @@
 
 <script>
 import LoginView from '@/components/login-view.vue'
-import { getNums, getChart, getExpire } from '@/common/api'
+import { getNums, getChart, getExpire, getRxGoods, saveRx } from '@/common/api'
 import { getUser, getToken, clearAuth } from '@/common/auth'
 
 export default {
@@ -160,7 +242,25 @@ export default {
         { name: '本地管理', icon: '▤', children: ['药品申请', '药品管理', '药方管理', '病例管理', '门店管理', '员工管理', '会员管理', '历史处方列表', '作废处方列表', '推送列表', '下载管理', '设置'] }
       ],
       error: '',
-      expireNoticeApi: ''
+      expireNoticeApi: '',
+      // 内容视图：home=工作台统计，rxApply=处方申请
+      currentView: 'home',
+      // 处方申请-患者信息（对应 save_b_rx 的 bill 参数）
+      rxForm: {
+        preType: 1,       // 1 西/中成药 2 中药 -> msort
+        name: '', sex: 1, oldyear: '', oldmth: '', wht: '',
+        idsort: 1, idno: '', guardian: '', guardianidsort: 0, guardianidno: '', guardianph: '',
+        addr: '', tell: '', allergy: '', total: '', memo: '', imgurl: '',
+        askway: 0, fvisit: 1, diag: ''
+      },
+      // 处方申请-药品明细
+      rxItems: [],
+      // 药品选择弹层
+      goodsPanel: false,
+      goodsKeyword: '',
+      goodsList: [],
+      goodsLoading: false,
+      rxSaving: false
     }
   },
   computed: {
@@ -240,6 +340,7 @@ export default {
       this.activeKey = 'workbench'
       this.openGroup = -1
       this.activeSub = ''
+      this.currentView = 'home'
       getNums().then((res) => {
         this.nums = res.data || {}
         this.loadChart()
@@ -267,9 +368,81 @@ export default {
     toggleMenu(gi) {
       this.openGroup = this.openGroup === gi ? -1 : gi
     },
-    /** 选中子菜单并高亮 */
+    /** 选中子菜单并高亮；'处方申请'(0-0)切到处方申请视图，工作台回首页 */
     clickSub(gi, ci) {
       this.activeSub = gi + '-' + ci
+      if (gi === 0 && ci === 0) {
+        this.currentView = 'rxApply'
+      } else if (gi === 0 && ci === 3) {
+        // 处方列表暂未构建，停留首页并提示（后续模块实现）
+        this.currentView = 'home'
+        uni.showToast({ icon: 'none', title: '处方列表模块构建中' })
+      } else {
+        this.currentView = 'home'
+      }
+    },
+    /* ====== 处方申请 ====== */
+    /** 打开药品选择弹层 */
+    openGoods() {
+      this.goodsPanel = true
+      this.goodsKeyword = ''
+      this.searchGoods()
+    },
+    closeGoods() { this.goodsPanel = false },
+    /** 查询药品字典（b_rxgoodsv） */
+    searchGoods() {
+      this.goodsLoading = true
+      getRxGoods({ keyword: this.goodsKeyword, page: 1, size: 50 }).then((res) => {
+        this.goodsList = (res.data && res.data.list) || []
+        this.goodsLoading = false
+      }).catch((err) => { this.goodsLoading = false; this.handleAuthError(err) })
+    },
+    /** 选中一个药品加入处方明细 */
+    addRxItem(g) {
+      this.rxItems.push({
+        名称: g['名称'] || '', 规格: g['规格'] || '', 数量: 1,
+        单位: g['单位'] || '', 用法: g['用法'] || '一日三次', 用量: g['用量'] || 1,
+        剂量单位: g['剂量单位'] || '', 给药途径: g['给药途径'] || '口服',
+        用药天数: 2, 备注: '', 系统码: g['系统码'] || ''
+      })
+      this.goodsPanel = false
+      uni.showToast({ icon: 'none', title: '已添加：' + (g['名称'] || '') })
+    },
+    /** 移除药品明细 */
+    removeRxItem(idx) { this.rxItems.splice(idx, 1) },
+    /** 提交处方申请：调用 save_b_rx */
+    submitRx() {
+      if (!this.rxForm.name || !String(this.rxForm.name).trim()) {
+        uni.showToast({ icon: 'none', title: '请填写患者姓名' }); return
+      }
+      if (this.rxItems.length === 0) {
+        uni.showToast({ icon: 'none', title: '请添加药品' }); return
+      }
+      this.rxSaving = true
+      // msort 用 preType：1 西中成药 / 2 中药；six=性别；askway=问诊方式；fvisit=复诊
+      const bill = Object.assign({}, this.rxForm, {
+        msort: Number(this.rxForm.preType) - 1,
+        six: Number(this.rxForm.sex)
+      })
+      saveRx({ bill, items: this.rxItems }).then((res) => {
+        this.rxSaving = false
+        if (res.code === 200) {
+          const no = (res.data && res.data.no) || ''
+          uni.showModal({
+            title: '申请成功',
+            content: '处方编号：' + no,
+            success: () => { this.resetRxForm(); this.currentView = 'home' }
+          })
+        } else {
+          uni.showToast({ icon: 'none', title: res.msg || '保存失败' })
+        }
+      }).catch((err) => { this.rxSaving = false; this.handleAuthError(err) })
+    },
+    /** 重置处方表单 */
+    resetRxForm() {
+      this.rxItems = []
+      this.rxForm.name = ''; this.rxForm.oldyear = ''; this.rxForm.tell = ''
+      this.rxForm.idno = ''; this.rxForm.allergy = ''; this.rxForm.diag = ''; this.rxForm.memo = ''
     },
     loadChart() {
       getChart(this.days).then((res) => { this.chartData = res.data || [] }).catch((err) => this.handleAuthError(err))
@@ -288,6 +461,7 @@ export default {
     },
     goSection(key) {
       this.activeKey = key
+      if (key === 'workbench') { this.currentView = 'home'; this.activeSub = '' }
       // #ifdef H5
       const map = { workbench: '', audit: 'audit', rp: 'rp', chart: 'chart' }
       const el = document.getElementById(map[key])
@@ -485,6 +659,86 @@ export default {
 .bar-b { background: linear-gradient(180deg, #d5e6d9, #8fb99f); }
 .bar-label { font-size: 20rpx; color: #7d7563; margin-top: 16rpx; }
 .page-foot { text-align: center; font-size: 20rpx; color: #a89f8c; margin-top: 20rpx; }
+
+/* ===== 处方申请 ===== */
+.rx-apply { padding: 20rpx 40rpx 60rpx; }
+.rx-head { display: flex; flex-direction: column; padding: 16rpx 0 28rpx; }
+.rx-title { font-size: 38rpx; font-weight: 700; color: #3a352c; }
+.rx-sub { font-size: 24rpx; color: #7d7563; margin-top: 10rpx; }
+.rx-card {
+  background: #fffdf8; border: 2rpx solid #e4ddca; border-radius: 14rpx;
+  padding: 28rpx 32rpx; margin-bottom: 24rpx;
+}
+.rx-card-title {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 30rpx; font-weight: 600; color: #27694a; margin-bottom: 24rpx;
+}
+.rx-row { display: flex; gap: 20rpx; }
+.rx-row.inline { gap: 16rpx; }
+.rx-radio {
+  padding: 14rpx 40rpx; border: 2rpx solid #d5c9a8; border-radius: 8rpx;
+  font-size: 26rpx; color: #7d7563; background: #fff;
+}
+.rx-radio.on { background: #307a53; color: #fff; border-color: #307a53; }
+.rx-radio.sm { padding: 10rpx 36rpx; }
+.rx-grid { display: flex; flex-wrap: wrap; gap: 20rpx 32rpx; }
+.rx-field { width: 46%; display: flex; align-items: center; }
+.rx-field.full { width: 96%; }
+.rx-label { width: 140rpx; font-size: 26rpx; color: #4a463e; flex-shrink: 0; }
+.rx-input {
+  flex: 1; height: 72rpx; padding: 0 20rpx; font-size: 26rpx; color: #3a352c;
+  border: 2rpx solid #e4ddca; border-radius: 8rpx; background: #fff;
+}
+.rx-add-btn {
+  font-size: 26rpx; color: #fff; background: #307a53;
+  padding: 10rpx 26rpx; border-radius: 8rpx;
+}
+.rx-empty { font-size: 26rpx; color: #a89f8c; padding: 24rpx 0; text-align: center; }
+.rx-item { border-top: 1rpx solid #eee6d4; padding: 20rpx 0; }
+.ri-line { display: flex; align-items: center; }
+.ri-name { font-size: 28rpx; font-weight: 600; color: #3a352c; }
+.ri-spec { font-size: 24rpx; color: #7d7563; margin-left: 20rpx; }
+.ri-del { font-size: 24rpx; color: #b04a3a; margin-left: auto; }
+.ri-meta { font-size: 24rpx; color: #8a8272; margin-top: 12rpx; line-height: 1.5; }
+.rx-submit-row { display: flex; justify-content: flex-end; margin-top: 12rpx; }
+.rx-submit {
+  background: #307a53; color: #fff; font-size: 28rpx;
+  padding: 20rpx 72rpx; border-radius: 10rpx;
+}
+.rx-submit.disabled { opacity: .6; }
+
+/* 药品选择弹层 */
+.goods-mask {
+  position: fixed; inset: 0; z-index: 50;
+  background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center;
+}
+.goods-panel {
+  width: 90%; max-width: 1100rpx; height: 76vh; background: #fffdf8;
+  border: 2rpx solid #d5c9a8; border-radius: 16rpx; display: flex; flex-direction: column;
+  padding: 28rpx 32rpx;
+}
+.gp-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20rpx; }
+.gp-title { font-size: 32rpx; font-weight: 600; color: #3a352c; }
+.gp-close { font-size: 26rpx; color: #7d7563; }
+.gp-search { display: flex; gap: 16rpx; margin-bottom: 20rpx; }
+.gp-input {
+  flex: 1; height: 72rpx; padding: 0 20rpx; font-size: 26rpx;
+  border: 2rpx solid #e4ddca; border-radius: 8rpx; background: #fff;
+}
+.gp-search-btn {
+  background: #307a53; color: #fff; font-size: 26rpx;
+  padding: 0 36rpx; height: 72rpx; line-height: 72rpx; border-radius: 8rpx;
+}
+.gp-list { flex: 1; height: 0; }
+.gp-empty { text-align: center; font-size: 26rpx; color: #a89f8c; padding: 60rpx 0; }
+.gp-item {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 22rpx 16rpx; border-bottom: 1rpx solid #eee6d4;
+}
+.gp-item-l { display: flex; flex-direction: column; }
+.gp-name { font-size: 28rpx; color: #3a352c; }
+.gp-spec { font-size: 24rpx; color: #8a8272; margin-top: 8rpx; }
+.gp-add { font-size: 26rpx; color: #307a53; }
 
 @media (max-width: 900px) {
   .date-con { display: none; }

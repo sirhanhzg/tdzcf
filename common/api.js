@@ -31,6 +31,32 @@ export function getExpire() {
   return request('/tdzcf/expire', 'POST', {})
 }
 
+/* ==================== 电子处方·处方申请 ==================== */
+
+/** 药品字典：b_rxgoodsv，keyword/pageno/size */
+export function getRxGoods(params) {
+  if (USE_MOCK) return Promise.resolve({ code: 200, msg: '成功', data: { list: [], total: 0 } })
+  return request('/tdzcf/rx/goods', 'POST', params || {})
+}
+
+/** 保存处方申请：bill + items，返回 { no } */
+export function saveRx(data) {
+  if (USE_MOCK) return Promise.resolve({ code: 200, msg: '成功', data: { no: 'mock' + Date.now() } })
+  return request('/tdzcf/rx/save', 'POST', data)
+}
+
+/** 处方列表（本机构）：可带 sts/name 过滤 */
+export function getRxList(params) {
+  if (USE_MOCK) return Promise.resolve({ code: 200, msg: '成功', data: [] })
+  return request('/tdzcf/rx/list', 'POST', params || {})
+}
+
+/** 处方明细：按 no */
+export function getRxDetail(no) {
+  if (USE_MOCK) return Promise.resolve({ code: 200, msg: '成功', data: [] })
+  return request('/tdzcf/rx/detail', 'POST', { no })
+}
+
 /* ==================== 演示数据（后端未启动时使用） ==================== */
 
 function mockLogin(ph, pwd) {

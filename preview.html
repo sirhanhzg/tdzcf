@@ -138,6 +138,49 @@
                                  padding:0 8px; font-size:13px; color:#7d7563; }
   #main { width:100%; height:400px; }
   .foot { text-align:center; font-size:10px; color:#a89f8c; margin-top:10px; }
+
+  /* 处方申请 */
+  .rx-apply { padding:10px 20px 30px; }
+  .rx-head { padding:6px 0 14px; }
+  .rx-title { font-size:20px; font-weight:700; color:#3a352c; margin:0; }
+  .rx-sub { font-size:12px; color:#7d7563; margin:6px 0 0; }
+  .rx-card { background:#fffdf8; border:1px solid #e4ddca; border-radius:8px; padding:14px 16px; margin-bottom:12px; }
+  .rx-card-title { display:flex; align-items:center; justify-content:space-between; font-size:15px; font-weight:600; color:#27694a; margin-bottom:12px; }
+  .rx-row { display:flex; gap:10px; }
+  .rx-row.inline { gap:8px; }
+  .rx-radio { padding:7px 20px; border:1px solid #d5c9a8; border-radius:4px; font-size:13px; color:#7d7563; background:#fff; cursor:pointer; }
+  .rx-radio.on { background:#307a53; color:#fff; border-color:#307a53; }
+  .rx-radio.sm { padding:5px 18px; }
+  .rx-grid { display:flex; flex-wrap:wrap; gap:10px 16px; }
+  .rx-field { width:46%; display:flex; align-items:center; }
+  .rx-field.full { width:96%; }
+  .rx-label { width:70px; font-size:13px; color:#4a463e; flex-shrink:0; }
+  .rx-input { flex:1; height:34px; padding:0 10px; font-size:13px; color:#3a352c; border:1px solid #e4ddca; border-radius:4px; background:#fff; }
+  .rx-add-btn { font-size:13px; color:#fff; background:#307a53; padding:5px 13px; border-radius:4px; cursor:pointer; }
+  .rx-empty { font-size:13px; color:#a89f8c; padding:12px 0; text-align:center; }
+  .rx-item { border-top:1px solid #eee6d4; padding:10px 0; }
+  .ri-line { display:flex; align-items:center; }
+  .ri-name { font-size:14px; font-weight:600; color:#3a352c; }
+  .ri-spec { font-size:12px; color:#7d7563; margin-left:10px; }
+  .ri-del { font-size:12px; color:#b04a3a; margin-left:auto; cursor:pointer; }
+  .ri-meta { font-size:12px; color:#8a8272; margin-top:6px; }
+  .rx-submit-row { display:flex; justify-content:flex-end; margin-top:6px; }
+  .rx-submit { background:#307a53; color:#fff; font-size:14px; padding:10px 36px; border-radius:5px; cursor:pointer; }
+  .goods-mask { position:fixed; inset:0; z-index:50; background:rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; }
+  .goods-panel { width:90%; max-width:800px; height:76vh; background:#fffdf8; border:1px solid #d5c9a8; border-radius:8px; display:flex; flex-direction:column; padding:14px 16px; }
+  .gp-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+  .gp-title { font-size:16px; font-weight:600; color:#3a352c; }
+  .gp-close { font-size:13px; color:#7d7563; cursor:pointer; }
+  .gp-search { display:flex; gap:8px; margin-bottom:10px; }
+  .gp-input { flex:1; height:34px; padding:0 10px; font-size:13px; border:1px solid #e4ddca; border-radius:4px; }
+  .gp-search-btn { background:#307a53; color:#fff; font-size:13px; padding:0 18px; height:34px; line-height:34px; border-radius:4px; cursor:pointer; }
+  .gp-list { flex:1; height:0; overflow-y:auto; }
+  .gp-empty { text-align:center; font-size:13px; color:#a89f8c; padding:30px 0; }
+  .gp-item { display:flex; align-items:center; justify-content:space-between; padding:10px 8px; border-bottom:1px solid #eee6d4; cursor:pointer; }
+  .gp-item-l { display:flex; flex-direction:column; }
+  .gp-name { font-size:14px; color:#3a352c; }
+  .gp-spec { font-size:12px; color:#8a8272; margin-top:4px; }
+  .gp-add { font-size:13px; color:#307a53; }
   @media(max-width:760px){ .sidebar{display:none;} .rp-audit{min-width:45%;} }
 </style>
 </head>
@@ -230,7 +273,7 @@
     </div>
 
     <div class="content">
-      <div class="home-index-container">
+      <div class="home-index-container" id="homeView">
         <!-- 审方统计 -->
         <div class="title-row">
           <h3>审方统计</h3>
@@ -258,6 +301,59 @@
           <div id="main"></div>
         </div>
       </div>
+
+      <!-- 处方申请视图 -->
+      <div class="rx-apply" id="rxApplyView" style="display:none">
+        <div class="rx-head"><h2 class="rx-title">处方申请</h2><p class="rx-sub">填写患者信息与药品，提交后进入药师审核</p></div>
+
+        <div class="rx-card">
+          <div class="rx-card-title">处方类型</div>
+          <div class="rx-row">
+            <div class="rx-radio on" data-pt="1" onclick="setPreType(1,this)">西/中成药</div>
+            <div class="rx-radio" data-pt="2" onclick="setPreType(2,this)">中药</div>
+          </div>
+        </div>
+
+        <div class="rx-card">
+          <div class="rx-card-title">患者信息</div>
+          <div class="rx-grid">
+            <div class="rx-field"><span class="rx-label">姓名</span><input class="rx-input" id="rxName" placeholder="请输入姓名"></div>
+            <div class="rx-field"><span class="rx-label">性别</span>
+              <div class="rx-row inline">
+                <div class="rx-radio sm on" data-sex="1" onclick="setSex(1,this)">男</div>
+                <div class="rx-radio sm" data-sex="0" onclick="setSex(0,this)">女</div>
+              </div>
+            </div>
+            <div class="rx-field"><span class="rx-label">年龄</span><input class="rx-input" id="rxAge" placeholder="岁"></div>
+            <div class="rx-field"><span class="rx-label">手机号</span><input class="rx-input" id="rxTel" placeholder="请输入手机号"></div>
+            <div class="rx-field full"><span class="rx-label">身份证号</span><input class="rx-input" id="rxIdno" placeholder="请输入身份证号"></div>
+            <div class="rx-field full"><span class="rx-label">主诉</span><input class="rx-input" id="rxMemo" placeholder="请输入主诉"></div>
+            <div class="rx-field full"><span class="rx-label">过敏史</span><input class="rx-input" id="rxAllergy" placeholder="请输入过敏史"></div>
+            <div class="rx-field full"><span class="rx-label">诊断</span><input class="rx-input" id="rxDiag" placeholder="请输入诊断"></div>
+          </div>
+        </div>
+
+        <div class="rx-card">
+          <div class="rx-card-title"><span>药品信息</span><span class="rx-add-btn" onclick="openGoods()">+ 添加药品</span></div>
+          <div class="rx-empty" id="rxEmpty">暂无药品，请点击"添加药品"选择</div>
+          <div id="rxItems"></div>
+        </div>
+
+        <div class="rx-submit-row"><div class="rx-submit" id="rxSubmit" onclick="submitRx()">提交申请</div></div>
+      </div>
+
+      <!-- 药品选择弹层 -->
+      <div class="goods-mask" id="goodsMask" style="display:none" onclick="closeGoods()">
+        <div class="goods-panel" onclick="event.stopPropagation()">
+          <div class="gp-head"><span class="gp-title">选择药品</span><span class="gp-close" onclick="closeGoods()">关闭</span></div>
+          <div class="gp-search">
+            <input class="gp-input" id="gpKeyword" placeholder="输入药品名称/助记码/条码搜索" onkeydown="if(event.key==='Enter')searchGoods()">
+            <div class="gp-search-btn" onclick="searchGoods()">查询</div>
+          </div>
+          <div class="gp-list" id="gpList"></div>
+        </div>
+      </div>
+
       <div class="foot">© 2026 知生堂 · 处方审核与数据分析平台</div>
     </div>
   </div>
@@ -418,17 +514,80 @@ function toggleMenu(el){
   document.querySelectorAll('.menu-parent.open').forEach(p=>p.classList.remove('open'));
   if(willOpen){ sub.classList.add('show'); el.classList.add('open'); }
 }
-/* 子菜单点击：高亮当前项 */
+/* 视图切换：home=首页统计，rxApply=处方申请 */
+function showView(v){
+  document.getElementById('homeView').style.display = (v==='home')?'block':'none';
+  document.getElementById('rxApplyView').style.display = (v==='rxApply')?'block':'none';
+}
+/* 子菜单点击：高亮 + '处方申请'切换视图 */
 function clickSub(el){
   document.querySelectorAll('.sub-item.active').forEach(s=>s.classList.remove('active'));
   document.querySelectorAll('.menu-item.active').forEach(s=>s.classList.remove('active'));
   el.classList.add('active');
+  if(el.textContent.trim()==='处方申请'){ showView('rxApply'); }
+  else {
+    showView('home');
+    if(el.textContent.trim()==='处方列表') alert('处方列表模块构建中');
+  }
 }
 /* 工作台点击：回到首页并高亮 */
 function goWorkbench(el){
   document.querySelectorAll('.sub-item.active').forEach(s=>s.classList.remove('active'));
   document.querySelectorAll('.menu-item').forEach(s=>s.classList.remove('active'));
   el.classList.add('active');
+  showView('home');
+}
+
+/* ====== 处方申请 ====== */
+let RX_ITEMS = [];
+let PRE_TYPE = 1, SEX = 1;
+function setPreType(v,el){ PRE_TYPE=v; el.parentNode.querySelectorAll('.rx-radio').forEach(r=>r.classList.remove('on')); el.classList.add('on'); }
+function setSex(v,el){ SEX=v; el.parentNode.querySelectorAll('.rx-radio').forEach(r=>r.classList.remove('on')); el.classList.add('on'); }
+function openGoods(){ document.getElementById('goodsMask').style.display='flex'; document.getElementById('gpKeyword').value=''; searchGoods(); }
+function closeGoods(){ document.getElementById('goodsMask').style.display='none'; }
+async function searchGoods(){
+  const list=document.getElementById('gpList');
+  list.innerHTML='<div class="gp-empty">加载中…</div>';
+  const kw=document.getElementById('gpKeyword').value.trim();
+  try{
+    const r=await api('/goods',{keyword:kw,page:1,size:50});
+    const arr=(r.data&&r.data.list)||[];
+    if(!arr.length){ list.innerHTML='<div class="gp-empty">暂无药品数据</div>'; return; }
+    list.innerHTML=arr.map((g,i)=>`<div class="gp-item" onclick="addRxItem(${i})">
+      <div class="gp-item-l"><span class="gp-name">${g['名称']||''}</span><span class="gp-spec">${g['规格']||''} · ${g['单位']||''} · ${g['成分类别']||''}</span></div>
+      <span class="gp-add">选择</span></div>`).join('');
+    window._RX_GOODS=arr;
+  }catch(e){ list.innerHTML='<div class="gp-empty">加载失败</div>'; }
+}
+function addRxItem(i){
+  const g=(window._RX_GOODS||[])[i]; if(!g) return;
+  RX_ITEMS.push({名称:g['名称']||'',规格:g['规格']||'',数量:1,单位:g['单位']||'',用法:g['用法']||'一日三次',用量:g['用量']||1,剂量单位:g['剂量单位']||'',给药途径:g['给药途径']||'口服',用药天数:2,备注:'',系统码:g['系统码']||''});
+  closeGoods(); renderRxItems();
+}
+function removeRxItem(i){ RX_ITEMS.splice(i,1); renderRxItems(); }
+function renderRxItems(){
+  document.getElementById('rxEmpty').style.display=RX_ITEMS.length?'none':'block';
+  document.getElementById('rxItems').innerHTML=RX_ITEMS.map((it,i)=>`<div class="rx-item">
+    <div class="ri-line"><span class="ri-name">${it.名称}</span><span class="ri-spec">${it.规格}</span><span class="ri-del" onclick="removeRxItem(${i})">移除</span></div>
+    <div class="ri-meta">数量 ${it.数量}${it.单位} · ${it.用法} · ${it.用量}${it.剂量单位} · ${it.给药途径} · ${it.用药天数}天</div></div>`).join('');
+}
+async function submitRx(){
+  const name=document.getElementById('rxName').value.trim();
+  if(!name){ alert('请填写患者姓名'); return; }
+  if(!RX_ITEMS.length){ alert('请添加药品'); return; }
+  const bill={ msort:PRE_TYPE-1,six:SEX,name,
+    oldyear:document.getElementById('rxAge').value.trim(),oldmth:'',wht:'',
+    idsort:1,idno:document.getElementById('rxIdno').value.trim(),guardian:'',guardianidsort:0,guardianidno:'',guardianph:'',
+    addr:'',tell:document.getElementById('rxTel').value.trim(),allergy:document.getElementById('rxAllergy').value.trim(),
+    total:'',memo:document.getElementById('rxMemo').value.trim(),imgurl:'',askway:0,fvisit:1,
+    diag:document.getElementById('rxDiag').value.trim() };
+  const btn=document.getElementById('rxSubmit'); btn.textContent='提交中…';
+  try{
+    const r=await api('/save',{bill,items:RX_ITEMS});
+    if(r.code===200){ alert('申请成功，处方编号：'+((r.data&&r.data.no)||'')); RX_ITEMS=[]; renderRxItems(); showView('home'); }
+    else alert(r.msg||'保存失败');
+  }catch(e){ alert('提交失败：'+e.message); }
+  finally{ btn.textContent='提交申请'; }
 }
 function doLogout(){
   clearSession(); DAYS=7; const sel=document.getElementById('daySel'); if(sel) sel.value='7';
