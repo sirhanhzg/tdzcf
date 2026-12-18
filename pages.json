@@ -1,0 +1,20 @@
+{
+  "easycom": {
+    "autoscan": true,
+    "custom": {}
+  },
+  "pages": [
+    {
+      "path": "pages/index/index",
+      "style": {
+        "navigationStyle": "custom"
+      }
+    }
+  ],
+  "globalStyle": {
+    "navigationBarTextStyle": "white",
+    "navigationBarTitleText": "知生堂",
+    "navigationBarBackgroundColor": "#307a53",
+    "backgroundColor": "#f3f6fa"
+  }
+}

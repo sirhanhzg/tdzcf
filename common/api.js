@@ -1,0 +1,78 @@
+import { request } from './request'
+import { USE_MOCK } from './config'
+
+/** 登录：POST /wechat/tdzcf/login（同 yyt.java 的 bfb/login，参数 username/password） */
+export function login(username, password) {
+  if (USE_MOCK) return Promise.resolve(mockLogin(username, password))
+  return request('/tdzcf/login', 'POST', { username, password })
+}
+
+/** 首页统计：审方统计 + 处方统计 */
+export function getNums() {
+  if (USE_MOCK) return Promise.resolve({ code: 200, msg: '成功', data: mockNums() })
+  return request('/tdzcf/nums', 'POST', {})
+}
+
+/** 数据分析：近 N 天趋势，返回 [{ fullDay, auditRp, rp }] */
+export function getChart(days) {
+  if (USE_MOCK) return Promise.resolve({ code: 200, msg: '成功', data: mockChart(days) })
+  return request('/tdzcf/chart', 'POST', { days })
+}
+
+/** 机构下拉列表 */
+export function getHospitals() {
+  if (USE_MOCK) return Promise.resolve({ code: 200, msg: '成功', data: mockHospitals() })
+  return request('/tdzcf/hospitals', 'POST', {})
+}
+
+/* ==================== 演示数据（后端未启动时使用） ==================== */
+
+function mockLogin(ph, pwd) {
+  if (!ph || !pwd) return { code: 400, msg: '请输入账号和密码', data: null }
+  const token = 'mock-' + Date.now()
+  return {
+    code: 200,
+    msg: '成功',
+    data: { token, ph, name: '审方管理员', orgname: '知生堂·演示机构' }
+  }
+}
+
+function mockNums() {
+  return {
+    auditToday: 128,
+    auditMonth: 3652,
+    auditYear: 41280,
+    pharmacistService: 15620,
+    rpToday: 231,
+    rpMonth: 6890,
+    rpTotal: 98760,
+    doctorService: 23410
+  }
+}
+
+function mockHospitals() {
+  return [
+    { id: 'all', name: '全部机构' },
+    { id: '1', name: '第一人民医院' },
+    { id: '2', name: '中心医院' },
+    { id: '3', name: '中医院' }
+  ]
+}
+
+function mockChart(days) {
+  const n = Number(days) || 7
+  const list = []
+  const today = new Date()
+  for (let i = n - 1; i >= 0; i--) {
+    const d = new Date(today.getTime() - i * 86400000)
+    const mm = String(d.getMonth() + 1).padStart(2, '0')
+    const dd = String(d.getDate()).padStart(2, '0')
+    const rp = 150 + Math.floor(Math.random() * 120)
+    list.push({
+      fullDay: mm + '-' + dd,
+      auditRp: Math.round(rp * (0.55 + Math.random() * 0.25)),
+      rp: rp
+    })
+  }
+  return list
+}

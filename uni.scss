@@ -1,0 +1,47 @@
+/**
+ * 主题变量：知生堂
+ * 配色参照 WebPrint 打印设计器：米黄工具条 + 深绿按钮 + 浅灰工作区 + 白色纸张
+ * uni-app 会在每个组件编译时自动注入本文件
+ */
+
+// 主色：深绿（截图按钮精确值 #307a53）
+$primary: #307a53;
+$primary-light: #4a9e74;
+$primary-dark: #27694a;
+$primary-pale: #f4f8f0;
+$primary-border: #cfe0d2;
+
+// 辅助色（统计卡片）
+$blue: #307a53;
+$blue-pale: #f4f8f0;
+$green: #1fb98a;
+$green-pale: #e4f8f1;
+$purple: #8b5cf6;
+$purple-pale: #f1ebff;
+$cyan: #8fb99f;
+$cyan-pale: #f4f8f0;
+$danger: #f0483e;
+$success: #18b67a;
+
+// 米黄工具条 / 纸张 / 工作区（截图核心色）
+$toolbar: #e9e2cf;        // 顶部工具条米黄
+$toolbar-light: #f7f3e9;  // 浅米黄
+$toolbar-line: #ded4bb;   // 工具条分隔线
+$workspace: #e8e6df;      // 浅灰工作区
+$paper: #ffffff;          // 白色纸张
+$warm-border: #d5c9a8;    // 暖褐边框
+
+// 背景与文字
+$content-bg: #e8e6df;
+$card-bg: #ffffff;
+$header-bg: #f7f3e9;
+$text-main: #4a463e;
+$text-sub: #7d7563;
+$text-muted: #a89f8c;
+$line: #e4ddca;
+$shadow: 0 2px 12px rgba(29, 33, 41, 0.05);
+
+// 圆角
+$radius-sm: 8rpx;
+$radius: 16rpx;
+$radius-lg: 24rpx;

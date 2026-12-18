@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>知生堂 · 登录</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+         background: #eceae4; color: #4a463e; font-size: 14px; }
+  :root { --primary:#307a53; --primary-pale:#f4f8f0; --line:#e4ddca; --sub:#8a8272; --muted:#a89f8c; --shadow:0 2px 12px rgba(29,33,41,.05); }
+
+  /* ============ 登录页：居中卡片 + 页面橙色调 ============ */
+  #loginView { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center;
+               background:
+                 radial-gradient(1100px 600px at 82% 108%, rgba(48,122,83,.16), transparent 60%),
+                 radial-gradient(900px 500px at -8% -18%, rgba(143,185,159,.20), transparent 55%),
+                 linear-gradient(160deg, #f7f3e9 0%, #eceae4 100%);
+               overflow: hidden; }
+  /* 纸张绿背景装饰：淡绿网格 + 柔光斑 + 浮动粒子 */
+  .bg-grid { position:absolute; inset:0; pointer-events:none;
+             background-image:
+               linear-gradient(rgba(48,122,83,.06) 1px, transparent 1px),
+               linear-gradient(90deg, rgba(48,122,83,.06) 1px, transparent 1px);
+             background-size:44px 44px;
+             -webkit-mask-image:radial-gradient(ellipse at 30% 40%, #000 30%, transparent 75%);
+             mask-image:radial-gradient(ellipse at 30% 40%, #000 30%, transparent 75%); }
+  .orb { position:absolute; border-radius:50%; filter:blur(60px); opacity:.45; pointer-events:none;
+         animation:float 9s ease-in-out infinite; }
+  .orb-1 { width:320px; height:320px; left:6%; top:12%; background:rgba(48,122,83,.22); }
+  .orb-2 { width:260px; height:260px; right:18%; bottom:-6%; background:rgba(143,185,159,.28); animation-delay:2s; }
+  .orb-3 { width:160px; height:160px; left:42%; bottom:16%; background:rgba(74,158,116,.22); animation-delay:4s; }
+  @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-26px)} }
+  .particle { position:absolute; border-radius:50%; background:rgba(48,122,83,.5);
+              box-shadow:0 0 8px rgba(48,122,83,.4); animation:rise linear infinite; opacity:.5; pointer-events:none; }
+  @keyframes rise { 0%{transform:translateY(0);opacity:.1} 30%{opacity:.5} 100%{transform:translateY(-140px);opacity:0} }
+  /* 极简登录：无卡片，元素直接浮于米白纸张背景（深色文字） */
+  .login-box { position:relative; z-index:2; width:300px; max-width:92vw; }
+  .brand { display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:14px; }
+  .brand .mark { width:32px; height:32px; border-radius:8px; background:linear-gradient(135deg,#4a9e74,#307a53);
+                 color:#fff; font-size:19px; font-weight:600; display:flex; align-items:center; justify-content:center; }
+  .brand .name { font-size:21px; font-weight:700; letter-spacing:2px; color:#2f5a44; }
+  .field { height:40px; background:#fff; border:1px solid #ddd4bd; border-radius:3px; padding:0 12px;
+           margin-bottom:12px; box-shadow:0 1px 4px rgba(29,33,41,.05); transition:.2s; }
+  .field:focus-within { border-color:#8fb99f; }
+  .field input { width:100%; height:100%; border:0; outline:0; background:transparent; font-size:13px; color:#4a463e; }
+  .field input::placeholder { color:#b0b6bf; }
+  .remember { display:flex; align-items:center; gap:6px; margin:2px 0 14px; font-size:12px; color:#7d7563; cursor:pointer; }
+  .remember input { accent-color:var(--primary); width:13px; height:13px; cursor:pointer; }
+  .err { color:#f0483e; font-size:12px; margin:-6px 0 8px; min-height:0; }
+  .btn { height:40px; border-radius:3px; background:#307a53; color:#fff; font-size:13px; font-weight:600;
+         letter-spacing:4px; border:0; width:100%; cursor:pointer; }
+  .btn:hover { filter:brightness(1.06); }
+  .btn.disabled { opacity:.7; cursor:not-allowed; }
+
+  /* ============ 应用主界面：按参考站 cycx 首页设计 ============ */
+  #appView { display:none; background:#e8e6df; }
+  /* 顶部工具条：米黄底 + 深绿控件（WebPrint 配色） */
+  .header { height:64px; background:linear-gradient(180deg,#f7f3e9 0%,#e9e2cf 100%);
+            border-bottom:2px solid #ded4bb;
+            display:flex; align-items:center; justify-content:space-between; padding:0 20px; }
+  .hl,.hr { display:flex; align-items:center; }
+  .logo-mark { width:40px; height:40px; border-radius:4px; background:#307a53;
+               color:#fff; font-size:21px; display:flex; align-items:center; justify-content:center; }
+  .logo-text { display:flex; flex-direction:column; margin-left:9px; }
+  .logo-text b { font-size:17px; color:#3a352c; }
+  .logo-text small { font-size:10px; letter-spacing:1px; color:#7d7563; }
+  .hospital { background:rgba(255,255,255,.6); border:1px solid #ded4bb; border-radius:4px; padding:5px 10px;
+              font-size:13px; color:#4a463e; margin-left:24px; }
+  .date-con { font-size:12px; color:#7d7563; margin-left:16px; }
+  .avatar { width:40px; height:40px; border-radius:4px; background:#307a53;
+            color:#fff; display:flex; align-items:center; justify-content:center; font-size:17px; }
+  .user-name { font-size:14px; margin:0 14px 0 8px; color:#3a352c; }
+  .logout { font-size:13px; color:#fff; background:#307a53; padding:5px 14px; border-radius:4px; cursor:pointer; }
+  .logout:hover { background:#27694a; }
+
+  /* 电子处方到期提醒 */
+  .expire-notice { position:sticky; top:64px; z-index:19; display:flex; align-items:center;
+                   gap:8px; padding:9px 20px; background:#fff4d6; border-bottom:2px solid #f0d68a;
+                   color:#9a6a1f; font-size:13px; }
+  .expire-notice .en-icon { width:18px; height:18px; line-height:18px; text-align:center;
+                            border-radius:50%; background:#d98a1f; color:#fff; font-weight:700; flex-shrink:0; }
+
+  .body { display:flex; min-height:calc(100vh - 64px); }
+  .sidebar { width:200px; background:#f2ecdc; border-right:2px solid #ded4bb;
+             position:sticky; top:64px; height:calc(100vh - 64px); display:flex; flex-direction:column; }
+  .menu { padding:12px 0; flex:1; }
+  .menu-item { display:flex; align-items:center; height:48px; padding:0 22px;
+               color:#7d7563; font-size:14px; cursor:pointer; }
+  .menu-item:hover { background:#fff2e9; }
+  .menu-item.active { background:#307a53; color:#fff; font-weight:600; }
+  .menu-item .ico { width:24px; font-size:16px; text-align:center; }
+  .menu-group { padding:14px 22px 6px; font-size:12px; color:#a89f8c; letter-spacing:2px; }
+  /* 可展开菜单组 */
+  .menu-parent { display:flex; align-items:center; height:48px; padding:0 18px 0 22px;
+                 color:#2f5a44; font-size:15px; cursor:pointer; justify-content:space-between; }
+  .menu-parent:hover { background:#fff2e9; }
+  .menu-parent .mp-l { display:flex; align-items:center; gap:8px; }
+  .menu-parent .mp-ico { width:24px; font-size:17px; text-align:center; color:#307a53; }
+  .menu-parent .mp-arrow { font-size:12px; color:#a89f8c; transition:transform .2s; }
+  .menu-parent.open .mp-arrow { transform:rotate(180deg); }
+  .submenu { display:none; }
+  .submenu.show { display:block; }
+  .sub-item { display:flex; align-items:center; height:44px; padding:0 22px 0 58px;
+              color:#2f5a44; font-size:14px; cursor:pointer; }
+  .sub-item:hover { background:#fff2e9; }
+  .sub-item.active { background:#f5f5f5; color:#27694a; font-weight:600; }
+  .side-foot { padding:12px; text-align:center; font-size:10px; color:#a89f8c; border-top:1px solid #d5e6d9; }
+
+  .content { flex:1; padding:0 20px 24px; overflow:auto; background:#fff; }
+  /* 统计卡片：背景图 + 边框 */
+  .title-row { display:flex; align-items:center; justify-content:space-between; padding:10px 20px; }
+  .title-row h3 { margin:0; font-size:16px; font-weight:600; color:#3a352c; }
+  .audit-count-card { margin-top:-5px; background-color:#27694a; height:35px; line-height:35px;
+                      padding:0 10px; color:#fff; border-radius:5px; font-size:13px; cursor:pointer; }
+  .cards-row { display:flex; margin-bottom:8px; }
+  .rp-audit { margin-right:20px; background-image:url('static/ref/rp-bg.png'); background-size:100% 100%;
+              background-repeat:no-repeat; background-position:center; border:1px solid #d5c9a8;
+              cursor:pointer; border-radius:5px; box-sizing:border-box; height:120px; flex:1;
+              display:flex; flex-direction:column; align-items:center; justify-content:center;
+              transition:all .3s linear; }
+  .rp-audit.first-card { margin-left:20px; }
+  .rp-audit:hover { box-shadow:8px 8px 20px 0 rgba(55,99,170,.1), -8px -8px 20px 0 #fff; }
+  .rp-audit-desc { font-size:14px; color:#7d7563; line-height:20px; white-space:nowrap;
+                   overflow:hidden; text-overflow:ellipsis; }
+  .rp-audit-title { font-size:28px; font-weight:500; color:#3a352c; line-height:24px; margin-top:10px;
+                    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .rp-audit-title img { width:30px; height:30px; vertical-align:-7px; }
+  .rp-audit-title span { font-size:14px; color:#7d7563; }
+
+  /* 数据分析 */
+  .statistics-content { position:relative; margin-top:12px; }
+  .statistics-title { position:absolute; top:10px; z-index:10; left:0; right:0; }
+  .select-option-content { display:flex; align-items:center; gap:6px; font-size:13px; color:#7d7563; }
+  .select-option-content select { width:60px; height:32px; border:1px solid #d5c9a8; border-radius:4px;
+                                  padding:0 6px; background:#fff; color:#7d7563; font-size:13px; }
+  .select-option-content input { width:135px; height:32px; border:1px solid #d5c9a8; border-radius:4px;
+                                 padding:0 8px; font-size:13px; color:#7d7563; }
+  #main { width:100%; height:400px; }
+  .foot { text-align:center; font-size:10px; color:#a89f8c; margin-top:10px; }
+  @media(max-width:760px){ .sidebar{display:none;} .rp-audit{min-width:45%;} }
+</style>
+</head>
+<body>
+<script src="static/ref/echarts.min.js"></script>
+
+<!-- ===== 登录视图：未登录时唯一可见，无法绕过 ===== -->
+<div id="loginView">
+  <div class="bg-grid"></div>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+  <div id="particles"></div>
+  <div class="login-box">
+    <div class="brand"><span class="mark">知</span><span class="name">知生堂</span></div>
+    <div class="field"><input id="lu" type="text" value="15537137062" placeholder="请输入登录账号" autocomplete="username"></div>
+    <div class="field"><input id="lp" type="password" value="123" placeholder="请输入登录密码" autocomplete="current-password"></div>
+    <label class="remember"><input type="checkbox" id="remember">记住我</label>
+    <div class="err" id="lerr"></div>
+    <button class="btn" id="lbtn" onclick="doLogin()">登 录</button>
+  </div>
+</div>
+
+<!-- ===== 应用视图：仅登录成功后显示 ===== -->
+<div id="appView">
+  <div class="header">
+    <div class="hl">
+      <div class="logo-mark">知</div>
+      <div class="logo-text"><b>知生堂</b></div>
+      <div class="hospital"><span id="hospName">全部机构</span></div>
+      <span class="date-con" id="dateCon"></span>
+    </div>
+    <div class="hr">
+      <div class="avatar" id="avatar">管</div><span class="user-name" id="userName">管理员</span>
+      <span class="logout" onclick="doLogout()">退出</span>
+    </div>
+  </div>
+
+  <!-- 电子处方到期提醒（到期前一个月显示） -->
+  <div id="expireNotice" class="expire-notice" style="display:none">
+    <span class="en-icon">!</span><span id="expireNoticeText"></span>
+  </div>
+
+  <div class="body">
+    <div class="sidebar">
+      <div class="menu">
+        <div class="menu-item active" onclick="goWorkbench(this)"><span class="ico">◈</span>工作台</div>
+
+        <div class="menu-parent" onclick="toggleMenu(this)">
+          <span class="mp-l"><span class="mp-ico">⊞</span>电子处方</span><span class="mp-arrow">⌃</span>
+        </div>
+        <div class="submenu">
+          <div class="sub-item" onclick="clickSub(this)">处方申请</div>
+          <div class="sub-item" onclick="clickSub(this)">药师审核</div>
+          <div class="sub-item" onclick="clickSub(this)">纸质处方</div>
+          <div class="sub-item" onclick="clickSub(this)">处方列表</div>
+          <div class="sub-item" onclick="clickSub(this)">处方管理</div>
+          <div class="sub-item" onclick="clickSub(this)">审方管理</div>
+        </div>
+
+        <div class="menu-parent" onclick="toggleMenu(this)">
+          <span class="mp-l"><span class="mp-ico">✚</span>复诊购药</span><span class="mp-arrow">⌃</span>
+        </div>
+        <div class="submenu">
+          <div class="sub-item" onclick="clickSub(this)">购药申请</div>
+          <div class="sub-item" onclick="clickSub(this)">购药记录</div>
+        </div>
+
+        <div class="menu-parent" onclick="toggleMenu(this)">
+          <span class="mp-l"><span class="mp-ico">▤</span>本地管理</span><span class="mp-arrow">⌃</span>
+        </div>
+        <div class="submenu">
+          <div class="sub-item" onclick="clickSub(this)">药品申请</div>
+          <div class="sub-item" onclick="clickSub(this)">药品管理</div>
+          <div class="sub-item" onclick="clickSub(this)">药方管理</div>
+          <div class="sub-item" onclick="clickSub(this)">病例管理</div>
+          <div class="sub-item" onclick="clickSub(this)">门店管理</div>
+          <div class="sub-item" onclick="clickSub(this)">员工管理</div>
+          <div class="sub-item" onclick="clickSub(this)">会员管理</div>
+          <div class="sub-item" onclick="clickSub(this)">历史处方列表</div>
+          <div class="sub-item" onclick="clickSub(this)">作废处方列表</div>
+          <div class="sub-item" onclick="clickSub(this)">推送列表</div>
+          <div class="sub-item" onclick="clickSub(this)">下载管理</div>
+          <div class="sub-item" onclick="clickSub(this)">设置</div>
+        </div>
+
+        <div class="menu-item" onclick="doLogout()"><span class="ico">⎋</span>退出登录</div>
+      </div>
+      <div class="side-foot">v1.0.0 · 知生堂</div>
+    </div>
+
+    <div class="content">
+      <div class="home-index-container">
+        <!-- 审方统计 -->
+        <div class="title-row">
+          <h3>审方统计</h3>
+          <div class="audit-count-card" id="pendingCard">待审核处方 0</div>
+        </div>
+        <div class="cards-row" id="auditGrid"></div>
+
+        <!-- 处方统计 -->
+        <div class="title-row"><h3>处方统计</h3></div>
+        <div class="cards-row" id="rpGrid"></div>
+
+        <!-- 数据分析 -->
+        <div class="statistics-content">
+          <div class="title-row statistics-title">
+            <h3>数据分析</h3>
+            <div class="select-option-content">
+              <span>近</span>
+              <select id="daySel" onchange="onDayChange()">
+                <option value="7" selected>7</option><option value="15">15</option><option value="30">30</option>
+              </select>
+              <span>天</span>
+              <input type="date" id="endDate" placeholder="结束日期" onchange="loadChart()">
+            </div>
+          </div>
+          <div id="main"></div>
+        </div>
+      </div>
+      <div class="foot">© 2026 知生堂 · 处方审核与数据分析平台</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const BASE = 'http://localhost:8081/wechat/tdzcf';
+let TOKEN = sessionStorage.getItem('tdzcf_token') || '';
+let USER  = JSON.parse(sessionStorage.getItem('tdzcf_user') || 'null');
+let DAYS  = 7;
+
+/* 未登录：只显示登录页；已登录：先向服务端验证 token，通过后显示应用 */
+/* Tpf 风格：随机分布的背景光点 */
+(function buildParticles(){
+  const box = document.getElementById('particles');
+  let html = '';
+  for (let n = 1; n <= 14; n++) {
+    const seed = (n * 73) % 100;
+    const left = (seed * 0.97 + 2).toFixed(1);
+    const top = ((n * 37) % 92 + 3);
+    const size = (n % 3) + 2;
+    html += `<i class="particle" style="left:${left}%;top:${top}%;width:${size}px;height:${size}px;animation-delay:${(n%7)*0.8}s;animation-duration:${6+(n%5)}s"></i>`;
+  }
+  box.innerHTML = html;
+})();
+
+window.onload = async function(){
+  const saved = JSON.parse(localStorage.getItem('zst_remember') || 'null');
+  if (saved) {
+    document.getElementById('lu').value = saved.u || '';
+    document.getElementById('lp').value = saved.p || '';
+    document.getElementById('remember').checked = true;
+  }
+  if (!TOKEN || !USER) { showLogin(); return; }
+  const valid = await api('/nums', {});
+  if (valid.code === 401 || valid.code === -1) { clearSession(); showLogin(); return; }
+  enterApp(valid.data);
+};
+
+function showLogin(){ document.getElementById('loginView').style.display='flex'; document.getElementById('appView').style.display='none'; }
+function showApp(){ document.getElementById('loginView').style.display='none'; document.getElementById('appView').style.display='block'; }
+function clearSession(){ TOKEN=''; USER=null; sessionStorage.removeItem('tdzcf_token'); sessionStorage.removeItem('tdzcf_user'); }
+
+async function api(path, body){
+  const h = {'Content-Type':'application/json'};
+  if (TOKEN) h['tdzcfTOKEN'] = TOKEN;
+  const r = await fetch(BASE+path, {method:'POST', headers:h, body:JSON.stringify(body||{})});
+  return r.json();
+}
+
+async function doLogin(){
+  const btn=document.getElementById('lbtn'), err=document.getElementById('lerr');
+  const u=document.getElementById('lu').value.trim(), p=document.getElementById('lp').value.trim();
+  err.textContent='';
+  if(!u||!p){ err.textContent='请输入账号和密码'; return; }
+  btn.classList.add('disabled'); btn.textContent='登录中…';
+  try{
+    if(document.getElementById('remember').checked) localStorage.setItem('zst_remember', JSON.stringify({u:u, p:p}));
+    else localStorage.removeItem('zst_remember');
+    const r=await fetch(BASE+'/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p})});
+    const res=await r.json();
+    if(res.code===200 && res.data && res.data.token){
+      TOKEN=res.data.token; USER=res.data;
+      sessionStorage.setItem('tdzcf_token',TOKEN);
+      sessionStorage.setItem('tdzcf_user',JSON.stringify(USER));
+      const nums=await api('/nums',{});
+      if(nums.code===401){ clearSession(); err.textContent='登录态校验失败，请重新登录'; return; }
+      enterApp(nums.data);
+    } else { err.textContent=res.msg||'登录失败，请检查账号密码'; }
+  }catch(e){ err.textContent='网络异常：'+(e.message||e); }
+  finally{ btn.classList.remove('disabled'); btn.textContent='登 录'; }
+}
+
+async function enterApp(nums){
+  const name = (USER && (USER['姓名']||USER['手机'])) || '管理员';
+  document.getElementById('userName').textContent=name;
+  document.getElementById('avatar').textContent=name.charAt(0);
+  // 机构位置：严格显示登录用户所在门店的全称（机构字段），不回退公司名
+  const org = (USER && USER['机构']) || '';
+  document.getElementById('hospName').textContent=org;
+  const d=new Date(), w=['日','一','二','三','四','五','六'][d.getDay()];
+  document.getElementById('dateCon').textContent=`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()} 星期${w}`;
+  // 电子处方到期提醒（后端 login 已算好文案，到期前一个月内才有值）
+  const notice = (USER && USER.expireNotice) || '';
+  const noticeEl = document.getElementById('expireNotice');
+  if (noticeEl) {
+    document.getElementById('expireNoticeText').textContent = notice;
+    noticeEl.style.display = notice ? 'flex' : 'none';
+  }
+  renderNums(nums||{});
+  showApp();
+  await loadChart();
+}
+
+function renderNums(n){
+  document.getElementById('pendingCard').textContent='待审核处方 '+(n.auditToday||0);
+  const ICON_O='static/ref/audit-icon-green.png', ICON_B='static/ref/rp-icon-lightgreen.png';
+  const a=[['今日审方数',n.auditToday,ICON_O],['本月总审方数',n.auditMonth,ICON_B],['年度总审方数',n.auditYear,ICON_O],['药师服务总次数',n.pharmacistService,ICON_B]];
+  const r=[['今日处方数',n.rpToday,ICON_O],['本月处方总数',n.rpMonth,ICON_B],['历史总处方数',n.rpTotal,ICON_O],['医生服务总次数',n.doctorService,ICON_B]];
+  document.getElementById('auditGrid').innerHTML=a.map((x,i)=>card(x[0],x[1],x[2],i===0)).join('');
+  document.getElementById('rpGrid').innerHTML=r.map((x,i)=>card(x[0],x[1],x[2],i===0)).join('');
+}
+function card(label,val,icon,first){
+  return `<div class="rp-audit${first?' first-card':''}"><div class="rp-audit-desc">${label}</div>`+
+         `<h3 class="rp-audit-title"><img src="${icon}" width="30" height="30"/> ${val||0} <span>条</span></h3></div>`;
+}
+let chartIns=null;
+async function loadChart(){
+  const date=document.getElementById('endDate').value||'';
+  const res=await api('/chart',{days:DAYS,date:date});
+  if(res.code===401){ doLogout(); return; }
+  const rows=res.data||[];
+  const days=rows.map(x=>x.fullDay);
+  const audit=rows.map(x=>+x.auditRp||0);
+  const rp=rows.map(x=>+x.rp||0);
+  if(!window.echarts){ return; }
+  if(!chartIns){ chartIns=echarts.init(document.getElementById('main')); }
+  chartIns.setOption({
+    tooltip:{trigger:'axis'},
+    legend:{top:'bottom'},
+    grid:{left:'3%',right:'4%',bottom:'16%',top:'12%',containLabel:true},
+    xAxis:{type:'category',boundaryGap:true,data:days,axisTick:{show:false},
+      axisLabel:{textStyle:{color:'#3a352c'}},axisLine:{lineStyle:{color:'#CCCCCC',width:2}}},
+    yAxis:{axisTick:{show:false},splitLine:{lineStyle:{color:'#CCCCCC',width:2}},
+      axisLabel:{textStyle:{color:'#3a352c'}},axisLine:{lineStyle:{color:'#CCCCCC',width:2}}},
+    series:[
+      {name:'审方数量',type:'bar',barWidth:15,data:audit,itemStyle:{normal:{barBorderRadius:[10,10,0,0],color:'#307a53'}}},
+      {name:'处方数量',type:'bar',barWidth:15,data:rp,itemStyle:{normal:{barBorderRadius:[10,10,0,0],color:'#8fb99f'}}}
+    ]
+  });
+}
+function onDayChange(){ DAYS=+document.getElementById('daySel').value; loadChart(); }
+/* 侧栏菜单：展开/收起子菜单 */
+function toggleMenu(el){
+  const sub=el.nextElementSibling;
+  if(!sub || !sub.classList.contains('submenu')) return;
+  const willOpen=!sub.classList.contains('show');
+  // 收起其它已展开菜单
+  document.querySelectorAll('.submenu.show').forEach(s=>s.classList.remove('show'));
+  document.querySelectorAll('.menu-parent.open').forEach(p=>p.classList.remove('open'));
+  if(willOpen){ sub.classList.add('show'); el.classList.add('open'); }
+}
+/* 子菜单点击：高亮当前项 */
+function clickSub(el){
+  document.querySelectorAll('.sub-item.active').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.menu-item.active').forEach(s=>s.classList.remove('active'));
+  el.classList.add('active');
+}
+/* 工作台点击：回到首页并高亮 */
+function goWorkbench(el){
+  document.querySelectorAll('.sub-item.active').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.menu-item').forEach(s=>s.classList.remove('active'));
+  el.classList.add('active');
+}
+function doLogout(){
+  clearSession(); DAYS=7; const sel=document.getElementById('daySel'); if(sel) sel.value='7';
+  document.getElementById('endDate').value='';
+  showLogin();
+}
+document.getElementById('lp').onkeydown=function(e){ if(e.key==='Enter') doLogin(); };
+</script>
+</body>
+</html>
