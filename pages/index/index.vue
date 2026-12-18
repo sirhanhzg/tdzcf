@@ -139,7 +139,7 @@
 
 <script>
 import LoginView from '@/components/login-view.vue'
-import { getNums, getChart } from '@/common/api'
+import { getNums, getChart, getExpire } from '@/common/api'
 import { getUser, getToken, clearAuth } from '@/common/auth'
 
 export default {
@@ -159,7 +159,8 @@ export default {
         { name: '复诊购药', icon: '✚', children: ['购药申请', '购药记录'] },
         { name: '本地管理', icon: '▤', children: ['药品申请', '药品管理', '药方管理', '病例管理', '门店管理', '员工管理', '会员管理', '历史处方列表', '作废处方列表', '推送列表', '下载管理', '设置'] }
       ],
-      error: ''
+      error: '',
+      expireNoticeApi: ''
     }
   },
   computed: {
@@ -181,6 +182,8 @@ export default {
       return (u && u['机构']) || ''
     },
     expireNotice() {
+      // 首页加载后由 expire 接口刷新；接口未返回时用登录数据里的文案兜底
+      if (this.expireNoticeApi !== '') return this.expireNoticeApi
       const u = getUser()
       return (u && u.expireNotice) || ''
     },
@@ -223,6 +226,7 @@ export default {
       this.nums = res.data || {}
       this.logged = true
       this.loadChart()
+      this.loadExpire()
     }).catch((err) => this.handleAuthError(err))
   },
   onShow() {
@@ -239,6 +243,14 @@ export default {
       getNums().then((res) => {
         this.nums = res.data || {}
         this.loadChart()
+        this.loadExpire()
+      }).catch((err) => this.handleAuthError(err))
+    },
+    /** 首页加载时刷新电子处方到期提醒（接口驱动，登录文案兜底） */
+    loadExpire() {
+      getExpire().then((res) => {
+        const d = res.data || {}
+        this.expireNoticeApi = d.expireNotice || ''
       }).catch((err) => this.handleAuthError(err))
     },
     /** 统一处理鉴权失败：401/400 一律清登录态回登录视图 */

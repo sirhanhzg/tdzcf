@@ -340,16 +340,34 @@ async function enterApp(nums){
   document.getElementById('hospName').textContent=org;
   const d=new Date(), w=['日','一','二','三','四','五','六'][d.getDay()];
   document.getElementById('dateCon').textContent=`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()} 星期${w}`;
-  // 电子处方到期提醒（后端 login 已算好文案，到期前一个月内才有值）
-  const notice = (USER && USER.expireNotice) || '';
-  const noticeEl = document.getElementById('expireNotice');
-  if (noticeEl) {
-    document.getElementById('expireNoticeText').textContent = notice;
-    noticeEl.style.display = notice ? 'flex' : 'none';
-  }
+  // 电子处方到期提醒：先用 login 文案兜底，再用 expire 接口刷新
+  applyExpireNotice((USER && USER.expireNotice) || '');
   renderNums(nums||{});
   showApp();
   await loadChart();
+  await refreshExpire();
+}
+
+/** 应用到期提醒文案到顶部横幅 */
+function applyExpireNotice(notice){
+  const noticeEl = document.getElementById('expireNotice');
+  if (!noticeEl) return;
+  document.getElementById('expireNoticeText').textContent = notice || '';
+  noticeEl.style.display = notice ? 'flex' : 'none';
+}
+
+/** 首页加载时调用 expire 统计接口刷新提醒条，失败则保留 login 兜底文案 */
+async function refreshExpire(){
+  try{
+    const res = await api('/expire', {});
+    if (res.code === 401){ clearSession(); showLogin(); return; }
+    if (res.code === 200 && res.data){
+      const n = (typeof res.data.expireNotice === 'string') ? res.data.expireNotice : '';
+      USER.expireNotice = n;
+      sessionStorage.setItem('tdzcf_user', JSON.stringify(USER));
+      applyExpireNotice(n);
+    }
+  }catch(e){ /* 网络异常时保留 login 兜底文案，不打断首页 */ }
 }
 
 function renderNums(n){

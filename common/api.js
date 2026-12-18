@@ -25,6 +25,12 @@ export function getHospitals() {
   return request('/tdzcf/hospitals', 'POST', {})
 }
 
+/** 电子处方到期统计：{ expireDate, daysLeft, expireNotice, expired }，供首页持续显示续费提醒 */
+export function getExpire() {
+  if (USE_MOCK) return Promise.resolve({ code: 200, msg: '成功', data: { expireDate: '', daysLeft: -1, expireNotice: '', expired: false } })
+  return request('/tdzcf/expire', 'POST', {})
+}
+
 /* ==================== 演示数据（后端未启动时使用） ==================== */
 
 function mockLogin(ph, pwd) {
