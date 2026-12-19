@@ -207,45 +207,56 @@
 
           <!-- 药品信息 -->
           <view class="rx-card">
-            <view class="rx-card-title">
-              <text>药品信息</text>
-              <view class="rx-add-btn" @click="openGoods">+ 添加药品</view>
+            <view class="rx-card-title"><text>药品信息</text></view>
+            <view class="rx-goods-search">
+              <input class="rx-input" v-model="goodsKw" placeholder="请输入条码/名称/助记码"
+                     @focus="onGoodsFocus" @input="onGoodsInput" @blur="onGoodsBlur" confirm-type="search" />
+              <view class="goods-dropdown" v-if="goodsDropShow">
+                <view v-if="goodsLoading" class="gd-empty">加载中…</view>
+                <view v-else-if="goodsList.length === 0" class="gd-empty">无匹配药品</view>
+                <view v-else class="gd-item" v-for="(g, i) in goodsList" :key="i" @click="addRxItem(g)">
+                  <text class="gd-name">{{ g['名称'] }}</text>
+                  <text class="gd-spec">{{ g['规格'] }} · {{ g['单位'] }} · {{ g['成分类别'] }} · {{ g['助记码'] }}</text>
+                </view>
+                <view class="gd-pager">
+                  <text class="gd-btn" :class="{ disabled: goodsPage <= 1 }" @click="goodsGo(goodsPage - 1)">上一页</text>
+                  <text class="gd-info">第 {{ goodsPage }}/{{ goodsPages }} 页 · 共 {{ goodsTotal }} 条</text>
+                  <text class="gd-btn" :class="{ disabled: goodsPage >= goodsPages }" @click="goodsGo(goodsPage + 1)">下一页</text>
+                </view>
+              </view>
             </view>
-            <view v-if="rxItems.length === 0" class="rx-empty">暂无药品，请点击"添加药品"选择</view>
+            <view v-if="rxItems.length === 0" class="rx-empty">暂无药品，请在上方输入条码/名称/助记码选择</view>
             <view v-else class="rx-item" v-for="(it, idx) in rxItems" :key="idx">
-              <view class="ri-line"><text class="ri-name">{{ it.名称 }}</text><text class="ri-spec">{{ it.规格 }}</text>
-                <text class="ri-del" @click="removeRxItem(idx)">移除</text></view>
-              <view class="ri-meta">数量 {{ it.数量 }}{{ it.单位 }} · {{ it.用法 }} · {{ it.用量 }}{{ it.剂量单位 }} · {{ it.给药途径 }} · {{ it.用药天数 }}天</view>
+              <view class="ri-line">
+                <text class="ri-idx">{{ idx + 1 }}、</text>
+                <text class="ri-name">{{ it.名称 }}</text>
+                <text class="ri-spec">{{ it.规格 }}</text>
+                <input class="ri-input" type="number" v-model="it.数量" />
+                <picker :range="unitOpts" :value="unitOpts.indexOf(it.单位)" @change="e=>it.单位=unitOpts[e.detail.value]">
+                  <view class="ri-sel">{{ it.单位 }} ▾</view>
+                </picker>
+                <picker :range="wayOpts" :value="wayOpts.indexOf(it.用法)" @change="e=>it.用法=wayOpts[e.detail.value]">
+                  <view class="ri-sel">{{ it.用法 }} ▾</view>
+                </picker>
+                <input class="ri-input" type="number" v-model="it.用量" />
+                <picker :range="doseOpts" :value="doseOpts.indexOf(it.剂量单位)" @change="e=>it.剂量单位=doseOpts[e.detail.value]">
+                  <view class="ri-sel">{{ it.剂量单位 }} ▾</view>
+                </picker>
+                <text class="ri-unit-txt">/次</text>
+                <picker :range="routeOpts" :value="routeOpts.indexOf(it.给药途径)" @change="e=>it.给药途径=routeOpts[e.detail.value]">
+                  <view class="ri-sel">{{ it.给药途径 }} ▾</view>
+                </picker>
+                <input class="ri-input days" type="number" v-model="it.用药天数" placeholder="请输入用药天数" />
+              </view>
+              <view class="ri-memo">
+                <input type="text" v-model="it.备注" placeholder="备注" />
+                <text class="ri-trash" @click="removeRxItem(idx)">🗑</text>
+              </view>
             </view>
           </view>
 
           <view class="rx-submit-row">
             <view class="rx-submit" :class="{ disabled: rxSaving }" @click="submitRx">{{ rxSaving ? '提交中…' : '提交申请' }}</view>
-          </view>
-        </view>
-
-        <!-- 药品选择弹层 -->
-        <view class="goods-mask" v-if="goodsPanel" @click="closeGoods">
-          <view class="goods-panel" @click.stop>
-            <view class="gp-head">
-              <text class="gp-title">选择药品</text>
-              <text class="gp-close" @click="closeGoods">关闭</text>
-            </view>
-            <view class="gp-search">
-              <input class="gp-input" v-model="goodsKeyword" placeholder="输入药品名称/助记码/条码搜索" @confirm="searchGoods" />
-              <view class="gp-search-btn" @click="searchGoods">查询</view>
-            </view>
-            <scroll-view class="gp-list" scroll-y>
-              <view v-if="goodsLoading" class="gp-empty">加载中…</view>
-              <view v-else-if="goodsList.length === 0" class="gp-empty">暂无药品数据</view>
-              <view class="gp-item" v-for="(g, i) in goodsList" :key="i" @click="addRxItem(g)">
-                <view class="gp-item-l">
-                  <text class="gp-name">{{ g['名称'] }}</text>
-                  <text class="gp-spec">{{ g['规格'] }} · {{ g['单位'] }} · {{ g['成分类别'] }}</text>
-                </view>
-                <text class="gp-add">选择</text>
-              </view>
-            </scroll-view>
           </view>
         </view>
 
@@ -321,11 +332,21 @@ export default {
       },
       // 处方申请-药品明细
       rxItems: [],
-      // 药品选择弹层
-      goodsPanel: false,
-      goodsKeyword: '',
+      // 药品输入下拉（条码/名称/助记码，支持翻页）
+      goodsKw: '',
+      goodsDropShow: false,
       goodsList: [],
       goodsLoading: false,
+      goodsPage: 1,
+      goodsSize: 10,
+      goodsTotal: 0,
+      goodsTimer: null,
+      goodsCloseTimer: null,
+      goodsFocused: false,
+      unitOpts: ['盒','瓶','克','支','袋','大盒','包','片','个','板','管','罐','桶'],
+      wayOpts: ['一日三次','一日两次','一日一次','两日一次'],
+      doseOpts: ['片','粒','袋','ml','枚','g'],
+      routeOpts: ['口服','外用'],
       rxSaving: false,
       // 姓名输入自动下拉
       nameDropShow: false,
@@ -343,6 +364,7 @@ export default {
     }
   },
   computed: {
+    goodsPages() { return Math.max(1, Math.ceil(this.goodsTotal / this.goodsSize)) },
     todayText() {
       const d = new Date()
       const week = ['日', '一', '二', '三', '四', '五', '六'][d.getDay()]
@@ -574,31 +596,47 @@ export default {
       else this.rxForm.memo = v
       this.dictPanel = false
     },
-    /** 打开药品选择弹层 */
-    openGoods() {
-      this.goodsPanel = true
-      this.goodsKeyword = ''
-      this.searchGoods()
+    /** 药品查询下拉：与姓名一致，输入条码/名称/助记码，支持翻页 */
+    cancelGoodsClose() { if (this.goodsCloseTimer) { clearTimeout(this.goodsCloseTimer); this.goodsCloseTimer = null } },
+    scheduleGoodsClose() {
+      this.cancelGoodsClose()
+      this.goodsCloseTimer = setTimeout(() => { if (!this.goodsFocused) this.goodsDropShow = false; this.goodsCloseTimer = null }, 200)
     },
-    closeGoods() { this.goodsPanel = false },
-    /** 查询药品字典（b_rxgoodsv） */
-    searchGoods() {
+    onGoodsFocus() {
+      this.goodsFocused = true; this.cancelGoodsClose()
+      this.goodsDropShow = true
+      this.searchGoods(1)
+    },
+    onGoodsInput() {
+      this.goodsFocused = true; this.cancelGoodsClose()
+      if (this.goodsTimer) clearTimeout(this.goodsTimer)
+      this.goodsTimer = setTimeout(() => this.searchGoods(1), 300)
+    },
+    onGoodsBlur() { this.goodsFocused = false; if (this.goodsTimer) clearTimeout(this.goodsTimer); this.scheduleGoodsClose() },
+    searchGoods(page) {
+      this.goodsPage = page
       this.goodsLoading = true
-      getRxGoods({ keyword: this.goodsKeyword, page: 1, size: 50 }).then((res) => {
-        this.goodsList = (res.data && res.data.list) || []
+      this.goodsDropShow = true
+      getRxGoods({ keyword: (this.goodsKw || '').trim(), page: page, size: this.goodsSize }).then((res) => {
+        if (!this.goodsFocused) return
+        const d = res.data || {}
+        this.goodsList = d.list || []
+        this.goodsTotal = Number(d.total) || 0
         this.goodsLoading = false
       }).catch((err) => { this.goodsLoading = false; this.handleAuthError(err) })
     },
+    goodsGo(p) { if (p < 1 || p > this.goodsPages) return; this.searchGoods(p) },
     /** 选中一个药品加入处方明细 */
     addRxItem(g) {
       this.rxItems.push({
         名称: g['名称'] || '', 规格: g['规格'] || '', 数量: 1,
-        单位: g['单位'] || '', 用法: g['用法'] || '一日三次', 用量: g['用量'] || 1,
-        剂量单位: g['剂量单位'] || '', 给药途径: g['给药途径'] || '口服',
+        单位: g['单位'] || '盒', 用法: g['用法'] || '一日三次', 用量: g['用量'] || 1,
+        剂量单位: g['剂量单位'] || '片', 给药途径: g['给药途径'] || '口服',
         用药天数: 2, 备注: '', 系统码: g['系统码'] || ''
       })
-      this.goodsPanel = false
-      uni.showToast({ icon: 'none', title: '已添加：' + (g['名称'] || '') })
+      this.goodsFocused = false; this.cancelGoodsClose()
+      this.goodsDropShow = false
+      this.goodsKw = ''
     },
     /** 移除药品明细 */
     removeRxItem(idx) { this.rxItems.splice(idx, 1) },
@@ -928,12 +966,34 @@ export default {
   padding: 10rpx 26rpx; border-radius: 8rpx;
 }
 .rx-empty { font-size: 26rpx; color: #a89f8c; padding: 24rpx 0; text-align: center; }
+/* 药品查询框 + 下拉（与姓名一致风格） */
+.rx-goods-search { position: relative; margin-bottom: 24rpx; }
+.goods-dropdown { position: absolute; top: 68rpx; left: 0; right: 0; z-index: 35; max-height: 640rpx; overflow-y: auto; background: #fff; border: 1rpx solid #d8cfb6; border-radius: 8rpx; box-shadow: 0 12rpx 36rpx rgba(48,122,83,.16); }
+.gd-item { display: flex; flex-direction: column; gap: 6rpx; padding: 16rpx 20rpx; border-bottom: 1rpx solid #f0ebdd; }
+.gd-item:active { background: #f7f3e9; }
+.gd-name { font-size: 26rpx; font-weight: 600; color: #3a352c; }
+.gd-spec { font-size: 24rpx; color: #8a8272; }
+.gd-pager { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; padding: 16rpx 20rpx; background: #faf7ee; border-top: 1rpx solid #e4ddca; }
+.gd-btn { font-size: 24rpx; color: #307a53; background: #fff; border: 1rpx solid #cfe0d3; border-radius: 8rpx; padding: 6rpx 20rpx; }
+.gd-btn.disabled { color: #b9b2a2; border-color: #e4ddca; }
+.gd-info { font-size: 24rpx; color: #7d7563; }
+.gd-empty { padding: 24rpx 20rpx; font-size: 26rpx; color: #a89f8c; text-align: center; }
+/* 可编辑药品明细行 */
 .rx-item { border-top: 1rpx solid #eee6d4; padding: 20rpx 0; }
-.ri-line { display: flex; align-items: center; }
-.ri-name { font-size: 28rpx; font-weight: 600; color: #3a352c; }
-.ri-spec { font-size: 24rpx; color: #7d7563; margin-left: 20rpx; }
+.ri-line { display: flex; align-items: center; flex-wrap: wrap; gap: 12rpx; }
+.ri-idx { font-size: 26rpx; color: #7d7563; width: 44rpx; flex-shrink: 0; }
+.ri-name { font-size: 28rpx; font-weight: 600; color: #3a352c; min-width: 320rpx; max-width: 440rpx; }
+.ri-spec { font-size: 24rpx; color: #7d7563; max-width: 360rpx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ri-del { font-size: 24rpx; color: #b04a3a; margin-left: auto; }
 .ri-meta { font-size: 24rpx; color: #8a8272; margin-top: 12rpx; line-height: 1.5; }
+.ri-input, .ri-sel { height: 60rpx; font-size: 24rpx; color: #3a352c; border: 1rpx solid #e4ddca; border-radius: 8rpx; background: #fff; padding: 0 8rpx; }
+.ri-input { width: 104rpx; text-align: center; }
+.ri-input.days { width: 192rpx; }
+.ri-sel { width: auto; max-width: 220rpx; }
+.ri-unit-txt { font-size: 24rpx; color: #8a8272; }
+.ri-memo { margin-top: 16rpx; display: flex; align-items: center; gap: 16rpx; padding-left: 44rpx; }
+.ri-memo input { height: 56rpx; font-size: 24rpx; padding: 0 16rpx; border: 1rpx solid #e4ddca; border-radius: 8rpx; width: 400rpx; }
+.ri-trash { color: #b04a3a; font-size: 30rpx; }
 .rx-submit-row { display: flex; justify-content: flex-end; margin-top: 12rpx; }
 .rx-submit {
   background: #307a53; color: #fff; font-size: 28rpx;

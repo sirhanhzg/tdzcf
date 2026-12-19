@@ -190,12 +190,35 @@
   .dict-ok { font-size:13px; color:#fff; background:#e07a3f; padding:8px 30px; border-radius:4px; cursor:pointer; }
   .rx-add-btn { font-size:13px; color:#fff; background:#307a53; padding:5px 13px; border-radius:4px; cursor:pointer; }
   .rx-empty { font-size:13px; color:#a89f8c; padding:12px 0; text-align:center; }
+  /* 药品查询框 + 下拉（与姓名一致风格） */
+  .rx-goods-search { position:relative; margin-bottom:12px; }
+  .rx-goods-search .rx-input { flex:none; width:100%; box-sizing:border-box; }
+  .goods-dropdown { position:absolute; top:34px; left:0; right:0; z-index:35; max-height:320px; overflow-y:auto; background:#fff; border:1px solid #d8cfb6; border-radius:4px; box-shadow:0 6px 18px rgba(48,122,83,.16); }
+  .gd-item { display:flex; flex-direction:column; gap:3px; padding:8px 10px; border-bottom:1px solid #f0ebdd; cursor:pointer; }
+  .gd-item:hover { background:#f7f3e9; }
+  .gd-name { font-size:13px; font-weight:600; color:#3a352c; }
+  .gd-spec { font-size:12px; color:#8a8272; }
+  .gd-pager { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; background:#faf7ee; border-top:1px solid #e4ddca; position:sticky; bottom:0; }
+  .gd-pager .gd-btn { font-size:12px; color:#307a53; background:#fff; border:1px solid #cfe0d3; border-radius:4px; padding:3px 10px; cursor:pointer; }
+  .gd-pager .gd-btn:disabled { color:#b9b2a2; border-color:#e4ddca; cursor:default; }
+  .gd-pager .gd-info { font-size:12px; color:#7d7563; }
+  .gd-empty { padding:12px 10px; font-size:13px; color:#a89f8c; text-align:center; }
+  /* 可编辑药品明细行 */
   .rx-item { border-top:1px solid #eee6d4; padding:10px 0; }
-  .ri-line { display:flex; align-items:center; }
-  .ri-name { font-size:14px; font-weight:600; color:#3a352c; }
-  .ri-spec { font-size:12px; color:#7d7563; margin-left:10px; }
+  .ri-line { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
+  .ri-idx { font-size:13px; color:#7d7563; width:22px; flex-shrink:0; }
+  .ri-name { font-size:14px; font-weight:600; color:#3a352c; min-width:160px; max-width:220px; }
+  .ri-spec { font-size:12px; color:#7d7563; max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .ri-del { font-size:12px; color:#b04a3a; margin-left:auto; cursor:pointer; }
   .ri-meta { font-size:12px; color:#8a8272; margin-top:6px; }
+  .ri-input, .ri-sel { height:30px; font-size:12px; color:#3a352c; border:1px solid #e4ddca; border-radius:4px; background:#fff; padding:0 4px; }
+  .ri-input { width:52px; text-align:center; }
+  .ri-input.days { width:96px; }
+  .ri-sel { width:auto; max-width:110px; }
+  .ri-unit-txt { font-size:12px; color:#8a8272; }
+  .ri-memo { margin-top:8px; display:flex; align-items:center; gap:8px; padding-left:22px; }
+  .ri-memo input { height:28px; font-size:12px; padding:0 8px; border:1px solid #e4ddca; border-radius:4px; width:200px; }
+  .ri-trash { color:#b04a3a; font-size:15px; cursor:pointer; }
   .rx-submit-row { display:flex; justify-content:flex-end; margin-top:6px; }
   .rx-submit { background:#307a53; color:#fff; font-size:14px; padding:10px 36px; border-radius:5px; cursor:pointer; }
   .goods-mask { position:fixed; inset:0; z-index:50; background:rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; }
@@ -385,24 +408,19 @@
         </div>
 
         <div class="rx-card">
-          <div class="rx-card-title"><span>药品信息</span><span class="rx-add-btn" onclick="openGoods()">+ 添加药品</span></div>
-          <div class="rx-empty" id="rxEmpty">暂无药品，请点击"添加药品"选择</div>
+          <div class="rx-card-title"><span>药品信息</span></div>
+          <div class="rx-goods-search">
+            <input class="rx-input" id="rxGoodsKw" placeholder="请输入条码/名称/助记码" onfocus="onGoodsFocus()" oninput="onGoodsInput()" onblur="onGoodsBlur()" autocomplete="off">
+            <div class="goods-dropdown" id="goodsDropdown" style="display:none">
+              <div id="goodsDropList"></div>
+              <div class="gd-pager" id="goodsPager"></div>
+            </div>
+          </div>
+          <div class="rx-empty" id="rxEmpty">暂无药品，请在上方输入条码/名称/助记码选择</div>
           <div id="rxItems"></div>
         </div>
 
         <div class="rx-submit-row"><div class="rx-submit" id="rxSubmit" onclick="submitRx()">提交申请</div></div>
-      </div>
-
-      <!-- 药品选择弹层 -->
-      <div class="goods-mask" id="goodsMask" style="display:none" onclick="closeGoods()">
-        <div class="goods-panel" onclick="event.stopPropagation()">
-          <div class="gp-head"><span class="gp-title">选择药品</span><span class="gp-close" onclick="closeGoods()">关闭</span></div>
-          <div class="gp-search">
-            <input class="gp-input" id="gpKeyword" placeholder="输入药品名称/助记码/条码搜索" onkeydown="if(event.key==='Enter')searchGoods()">
-            <div class="gp-search-btn" onclick="searchGoods()">查询</div>
-          </div>
-          <div class="gp-list" id="gpList"></div>
-        </div>
       </div>
 
       <!-- 系统分类标签选择弹层 -->
@@ -717,33 +735,87 @@ function confirmDict(){
   else document.getElementById('rxMemo').value=v;
   closeDict();
 }
-function openGoods(){ document.getElementById('goodsMask').style.display='flex'; document.getElementById('gpKeyword').value=''; searchGoods(); }
-function closeGoods(){ document.getElementById('goodsMask').style.display='none'; }
-async function searchGoods(){
-  const list=document.getElementById('gpList');
-  list.innerHTML='<div class="gp-empty">加载中…</div>';
-  const kw=document.getElementById('gpKeyword').value.trim();
-  try{
-    const r=await api('/goods',{keyword:kw,page:1,size:50});
-    const arr=(r.data&&r.data.list)||[];
-    if(!arr.length){ list.innerHTML='<div class="gp-empty">暂无药品数据</div>'; return; }
-    list.innerHTML=arr.map((g,i)=>`<div class="gp-item" onclick="addRxItem(${i})">
-      <div class="gp-item-l"><span class="gp-name">${g['名称']||''}</span><span class="gp-spec">${g['规格']||''} · ${g['单位']||''} · ${g['成分类别']||''}</span></div>
-      <span class="gp-add">选择</span></div>`).join('');
-    window._RX_GOODS=arr;
-  }catch(e){ list.innerHTML='<div class="gp-empty">加载失败</div>'; }
+/* 药品查询：输入条码/名称/助记码下拉，支持翻页（与姓名一致交互） */
+let goodsTimer=null, goodsCloseTimer=null, goodsFocused=false;
+let goodsPage=1, goodsSize=10, goodsTotal=0, goodsKw='';
+const RX_UNITS=['盒','瓶','克','支','袋','大盒','包','片','个','板','管','罐','桶'];
+const RX_WAYS=['一日三次','一日两次','一日一次','两日一次'];
+const RX_DOSES=['片','粒','袋','ml','枚','g'];
+const RX_ROUTES=['口服','外用'];
+function cancelGoodsClose(){ if(goodsCloseTimer){ clearTimeout(goodsCloseTimer); goodsCloseTimer=null; } }
+function scheduleGoodsClose(){
+  cancelGoodsClose();
+  goodsCloseTimer=setTimeout(()=>{ if(!goodsFocused) document.getElementById('goodsDropdown').style.display='none'; goodsCloseTimer=null; },200);
 }
+function onGoodsFocus(){
+  goodsFocused=true; cancelGoodsClose();
+  document.getElementById('goodsDropdown').style.display='block';
+  searchGoods(1);
+}
+function onGoodsInput(){
+  goodsFocused=true; cancelGoodsClose();
+  if(goodsTimer) clearTimeout(goodsTimer);
+  goodsTimer=setTimeout(()=>searchGoods(1),300);
+}
+function onGoodsBlur(){ goodsFocused=false; if(goodsTimer) clearTimeout(goodsTimer); scheduleGoodsClose(); }
+async function searchGoods(page){
+  goodsKw=document.getElementById('rxGoodsKw').value.trim();
+  goodsPage=page;
+  const list=document.getElementById('goodsDropList');
+  list.innerHTML='<div class="gd-empty">加载中…</div>';
+  document.getElementById('goodsDropdown').style.display='block';
+  try{
+    const r=await api('/goods',{keyword:goodsKw,page:goodsPage,size:goodsSize});
+    if(!goodsFocused) return;
+    const d=r.data||{}, arr=d.list||[];
+    goodsTotal=Number(d.total)||0;
+    window._RX_GOODS=arr;
+    if(!arr.length){ list.innerHTML='<div class="gd-empty">无匹配药品</div>'; renderGoodsPager(); return; }
+    list.innerHTML=arr.map((g,i)=>`<div class="gd-item" onclick="addRxItem(${i})">
+      <span class="gd-name">${g['名称']||''}</span>
+      <span class="gd-spec">${g['规格']||''} · ${g['单位']||''} · ${g['成分类别']||''} · ${g['助记码']||''}</span></div>`).join('');
+    renderGoodsPager();
+  }catch(e){ if(goodsFocused) list.innerHTML='<div class="gd-empty">查询失败</div>'; }
+}
+function renderGoodsPager(){
+  const pages=Math.max(1, Math.ceil(goodsTotal/goodsSize));
+  const box=document.getElementById('goodsPager');
+  box.innerHTML=`<span class="gd-btn" onclick="goodsGo(${goodsPage-1})" ${goodsPage<=1?'disabled':''}>上一页</span>
+    <span class="gd-info">第 ${goodsPage}/${pages} 页 · 共 ${goodsTotal} 条</span>
+    <span class="gd-btn" onclick="goodsGo(${goodsPage+1})" ${goodsPage>=pages?'disabled':''}>下一页</span>`;
+}
+function goodsGo(p){ const pages=Math.max(1,Math.ceil(goodsTotal/goodsSize)); if(p<1||p>pages) return; searchGoods(p); }
 function addRxItem(i){
   const g=(window._RX_GOODS||[])[i]; if(!g) return;
-  RX_ITEMS.push({名称:g['名称']||'',规格:g['规格']||'',数量:1,单位:g['单位']||'',用法:g['用法']||'一日三次',用量:g['用量']||1,剂量单位:g['剂量单位']||'',给药途径:g['给药途径']||'口服',用药天数:2,备注:'',系统码:g['系统码']||''});
-  closeGoods(); renderRxItems();
+  RX_ITEMS.push({名称:g['名称']||'',规格:g['规格']||'',数量:1,单位:g['单位']||'盒',用法:g['用法']||'一日三次',用量:g['用量']||1,剂量单位:g['剂量单位']||'片',给药途径:g['给药途径']||'口服',用药天数:2,备注:'',系统码:g['系统码']||''});
+  goodsFocused=false; cancelGoodsClose();
+  document.getElementById('goodsDropdown').style.display='none';
+  document.getElementById('rxGoodsKw').value='';
+  renderRxItems();
 }
 function removeRxItem(i){ RX_ITEMS.splice(i,1); renderRxItems(); }
+function setRxField(i,k,v){ if(RX_ITEMS[i]) RX_ITEMS[i][k]=v; }
+function selOpts(list,cur){ return list.map(x=>`<option value="${x}"${x===cur?' selected':''}>${x}</option>`).join(''); }
 function renderRxItems(){
   document.getElementById('rxEmpty').style.display=RX_ITEMS.length?'none':'block';
   document.getElementById('rxItems').innerHTML=RX_ITEMS.map((it,i)=>`<div class="rx-item">
-    <div class="ri-line"><span class="ri-name">${it.名称}</span><span class="ri-spec">${it.规格}</span><span class="ri-del" onclick="removeRxItem(${i})">移除</span></div>
-    <div class="ri-meta">数量 ${it.数量}${it.单位} · ${it.用法} · ${it.用量}${it.剂量单位} · ${it.给药途径} · ${it.用药天数}天</div></div>`).join('');
+    <div class="ri-line">
+      <span class="ri-idx">${i+1}、</span>
+      <span class="ri-name">${it.名称}</span>
+      <span class="ri-spec">${it.规格}</span>
+      <input class="ri-input" type="number" value="${it.数量}" onchange="setRxField(${i},'数量',this.value)" title="数量">
+      <select class="ri-sel" onchange="setRxField(${i},'单位',this.value)">${selOpts(RX_UNITS,it.单位)}</select>
+      <select class="ri-sel" onchange="setRxField(${i},'用法',this.value)">${selOpts(RX_WAYS,it.用法)}</select>
+      <input class="ri-input" type="number" value="${it.用量}" onchange="setRxField(${i},'用量',this.value)" title="用量">
+      <select class="ri-sel" onchange="setRxField(${i},'剂量单位',this.value)">${selOpts(RX_DOSES,it.剂量单位)}</select>
+      <span class="ri-unit-txt">/次</span>
+      <select class="ri-sel" onchange="setRxField(${i},'给药途径',this.value)">${selOpts(RX_ROUTES,it.给药途径)}</select>
+      <input class="ri-input days" type="number" value="${it.用药天数}" onchange="setRxField(${i},'用药天数',this.value)" placeholder="请输入用药天数" title="用药天数">
+    </div>
+    <div class="ri-memo">
+      <input type="text" value="${it.备注||''}" onchange="setRxField(${i},'备注',this.value)" placeholder="备注">
+      <span class="ri-trash" onclick="removeRxItem(${i})" title="删除">🗑</span>
+    </div></div>`).join('');
 }
 async function submitRx(){
   const name=document.getElementById('rxName').value.trim();
