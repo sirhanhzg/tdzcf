@@ -976,7 +976,7 @@ export default {
 
 /* 系统分类标签弹层 */
 .dict-panel { height: auto; max-height: none; }
-.goods-panel.dict-panel { width: 98%; max-width: 2200rpx; height: auto; max-height: none; }
+.goods-panel.dict-panel { width: 78.4%; max-width: 1760rpx; height: auto; max-height: none; }
 .dict-selected { display: flex; align-items: center; padding: 12rpx 0 24rpx; border-bottom: 1rpx solid #eee6d4; }
 .dict-sel-label { font-size: 26rpx; color: #7d7563; margin-right: 20rpx; }
 .dict-sel-value { font-size: 26rpx; color: #307a53; background: #eef4f0; padding: 8rpx 24rpx; border-radius: 6rpx; }
