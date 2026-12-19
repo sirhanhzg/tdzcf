@@ -180,28 +180,28 @@
               </view>
 
               <!-- 6岁及以上：只填年龄（岁） -->
-              <view class="rx-field" v-if="rxForm.six === 1"><text class="rx-label req">年龄</text><input class="rx-input" v-model="rxForm.oldyear" placeholder="请输入年龄" /></view>
+              <view class="rx-field" v-if="rxForm.six === 1"><text class="rx-label req">年龄</text><input class="rx-input" v-model="rxForm.oldyear" /></view>
 
               <!-- 6岁以下：年龄拆成岁+月，另有体重、监护人 -->
               <view class="rx-field" v-else><text class="rx-label req">年龄</text>
-                <input class="rx-input mini" v-model="rxForm.oldyear" placeholder="岁" /><text class="rx-unit">岁</text>
-                <input class="rx-input mini" v-model="rxForm.oldmth" placeholder="月" /><text class="rx-unit">月</text>
+                <input class="rx-input mini" v-model="rxForm.oldyear" /><text class="rx-unit">岁</text>
+                <input class="rx-input mini" v-model="rxForm.oldmth" /><text class="rx-unit">月</text>
               </view>
-              <view class="rx-field" v-if="rxForm.six === 0"><text class="rx-label req">体重</text><input class="rx-input" v-model="rxForm.wht" placeholder="请输入体重" /><text class="rx-unit">kg</text></view>
+              <view class="rx-field" v-if="rxForm.six === 0"><text class="rx-label req">体重</text><input class="rx-input" v-model="rxForm.wht" /><text class="rx-unit">kg</text></view>
 
-              <view class="rx-field" v-if="rxForm.six === 1"><text class="rx-label">手机号</text><input class="rx-input" v-model="rxForm.tell" placeholder="请输入手机号码" /></view>
-              <view class="rx-field"><text class="rx-label">证件号</text><input class="rx-input" v-model="rxForm.idno" placeholder="请输入证件号码" /></view>
+              <view class="rx-field" v-if="rxForm.six === 1"><text class="rx-label">手机号</text><input class="rx-input" v-model="rxForm.tell" /></view>
+              <view class="rx-field"><text class="rx-label">证件号</text><input class="rx-input" v-model="rxForm.idno" /></view>
 
-              <view class="rx-field child-only" v-if="rxForm.six === 0"><text class="rx-label req">监护人姓名</text><input class="rx-input" v-model="rxForm.guardian" placeholder="请输入监护人姓名" /></view>
-              <view class="rx-field child-only" v-if="rxForm.six === 0"><text class="rx-label req">监护人证件号</text><input class="rx-input" v-model="rxForm.guardianidno" placeholder="请输入证件号码" /></view>
-              <view class="rx-field child-only" v-if="rxForm.six === 0"><text class="rx-label req">监护人手机号</text><input class="rx-input" v-model="rxForm.guardianph" placeholder="请输入监护人手机号" /></view>
+              <view class="rx-field child-only" v-if="rxForm.six === 0"><text class="rx-label req">监护人姓名</text><input class="rx-input" v-model="rxForm.guardian" /></view>
+              <view class="rx-field child-only" v-if="rxForm.six === 0"><text class="rx-label req">监护人证件号</text><input class="rx-input" v-model="rxForm.guardianidno" /></view>
+              <view class="rx-field child-only" v-if="rxForm.six === 0"><text class="rx-label req">监护人手机号</text><input class="rx-input" v-model="rxForm.guardianph" /></view>
 
-              <view class="rx-field"><text class="rx-label">地址</text><input class="rx-input" v-model="rxForm.addr" placeholder="请输入地址" /></view>
+              <view class="rx-field"><text class="rx-label">地址</text><input class="rx-input" v-model="rxForm.addr" /></view>
 
               <!-- 主诉：可填可选，点图标打开系统分类标签 -->
-              <view class="rx-field"><text class="rx-label">主诉</text><input class="rx-input" v-model="rxForm.memo" placeholder="请输入主诉" /><text class="rx-icon-btn" @click="openDict('主诉')">▤</text></view>
+              <view class="rx-field"><text class="rx-label">主诉</text><input class="rx-input" v-model="rxForm.memo" /><text class="rx-icon-btn" @click="openDict('主诉')">▤</text></view>
               <!-- 过敏史：可填可选，默认无过敏史，点图标打开系统分类标签 -->
-              <view class="rx-field"><text class="rx-label req">过敏史</text><input class="rx-input" v-model="rxForm.allergy" placeholder="请输入过敏史" /><text class="rx-icon-btn" @click="openDict('过敏史')">▤</text></view>
+              <view class="rx-field"><text class="rx-label req">过敏史</text><input class="rx-input" v-model="rxForm.allergy" /><text class="rx-icon-btn" @click="openDict('过敏史')">▤</text></view>
             </view>
           </view>
 
