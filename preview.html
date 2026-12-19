@@ -163,7 +163,7 @@
   .rx-icon-btn { width:32px; height:34px; line-height:34px; text-align:center; font-size:17px; color:#307a53; border:1px solid #e4ddca; border-left:none; border-radius:0 4px 4px 0; background:#f7f3e9; cursor:pointer; flex-shrink:0; }
   .rx-field.name-field-wrap { position:relative; }
   .name-input-wrap { position:relative; flex:1; }
-  .name-dropdown { position:absolute; top:38px; left:0; right:0; z-index:30; max-height:240px; overflow-y:auto; background:#fff; border:1px solid #d8cfb6; border-radius:4px; box-shadow:0 6px 18px rgba(48,122,83,.16); }
+  .name-dropdown { position:absolute; top:33px; left:0; right:0; z-index:30; max-height:240px; overflow-y:auto; background:#fff; border:1px solid #d8cfb6; border-radius:4px; box-shadow:0 6px 18px rgba(48,122,83,.16); }
   .nd-item { display:flex; flex-direction:column; gap:3px; padding:9px 10px; border-bottom:1px solid #f0ebdd; cursor:pointer; }
   .nd-item:hover { background:#f7f3e9; }
   .nd-item:last-child { border-bottom:none; }
@@ -622,28 +622,42 @@ function setSix(v){
 }
 
 /* 患者查询：姓名输入自动下拉匹配 */
-let nameTimer=null;
+let nameTimer=null, nameCloseTimer=null, nameHovering=false;
 function val(v){ return v===null||v===undefined?'':String(v); }
+function cancelNameClose(){ if(nameCloseTimer){ clearTimeout(nameCloseTimer); nameCloseTimer=null; } }
+function scheduleNameClose(){
+  cancelNameClose();
+  nameCloseTimer=setTimeout(()=>{
+    if(!nameHovering) document.getElementById('nameDropdown').style.display='none';
+    nameCloseTimer=null;
+  },200);
+}
 function onNameInput(){
   const kw=document.getElementById('rxName').value.trim();
   if(nameTimer) clearTimeout(nameTimer);
+  cancelNameClose();
   if(!kw){ document.getElementById('nameDropdown').style.display='none'; return; }
   nameTimer=setTimeout(()=>searchName(kw),300);
 }
-function onNameHover(){ const kw=document.getElementById('rxName').value.trim(); searchName(kw); }
-function onNameLeave(){ setTimeout(()=>{document.getElementById('nameDropdown').style.display='none';},200); }
-function onNameBlur(){ if(nameTimer) clearTimeout(nameTimer); setTimeout(()=>{document.getElementById('nameDropdown').style.display='none';},200); }
+function onNameHover(){
+  nameHovering=true; cancelNameClose();
+  document.getElementById('nameDropdown').style.display='block';
+  searchName(document.getElementById('rxName').value.trim());
+}
+function onNameLeave(){ nameHovering=false; scheduleNameClose(); }
+function onNameBlur(){ if(nameTimer) clearTimeout(nameTimer); scheduleNameClose(); }
 async function searchName(kw){
   const box=document.getElementById('nameDropdown');
   box.innerHTML='<div class="nd-item nd-empty">加载中…</div>'; box.style.display='block';
   try{
     const r=await api('/member',{keyword:kw}); const arr=r.data||[];
+    if(!nameHovering) return;   // 鼠标已离开，不重新显示
     if(!arr.length){ box.innerHTML='<div class="nd-item nd-empty">无匹配患者，可直接手动输入</div>'; return; }
     window._MEMBERS=arr;
     box.innerHTML=arr.map((m,i)=>`<div class="nd-item" onclick="pickMember(${i})">
       <span class="nd-name">${m.name||''} · ${m.sex===0?'女':'男'}</span>
       <span class="nd-spec">${m.tell||m.idno||'无联系方式'} · ${m.addr||'无地址'}</span></div>`).join('');
-  }catch(e){ box.innerHTML='<div class="nd-item nd-empty">查询失败</div>'; }
+  }catch(e){ if(nameHovering) box.innerHTML='<div class="nd-item nd-empty">查询失败</div>'; }
 }
 function pickMember(i){
   const m=(window._MEMBERS||[])[i]; if(!m) return;

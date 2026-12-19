@@ -332,6 +332,8 @@ export default {
       nameList: [],
       nameLoading: false,
       nameTimer: null,
+      nameCloseTimer: null,
+      nameHovering: false,
       // 系统分类标签弹层（主诉 / 过敏史）
       dictPanel: false,
       dictCategory: '主诉',
@@ -491,25 +493,42 @@ export default {
         }).catch((err) => { this.nameLoading = false; this.handleAuthError(err) })
       }, 300)
     },
-    /** 鼠标移入姓名框：直接弹出查询列表（空输入查默认列表，有输入按输入查） */
-    onNameHover() {
-      if (this.nameTimer) clearTimeout(this.nameTimer)
-      const kw = sVal(this.rxForm.name).trim()
+    /** 姓名查询：拉取列表数据（不改显隐，显隐由 hover/leave 精确控制） */
+    fetchName(kw) {
       this.nameLoading = true
-      this.nameDropShow = true
       getMember({ keyword: kw }).then((res) => {
         this.nameList = res.data || []
         this.nameLoading = false
       }).catch((err) => { this.nameLoading = false; this.handleAuthError(err) })
     },
-    /** 鼠标移出姓名框：延迟关闭，留出点击列表项时间 */
-    onNameLeave() {
-      setTimeout(() => { this.nameDropShow = false }, 200)
+    /** 取消待执行的关闭定时器 */
+    cancelNameClose() {
+      if (this.nameCloseTimer) { clearTimeout(this.nameCloseTimer); this.nameCloseTimer = null }
     },
-    /** 姓名输入框失焦：延迟关闭下拉，留出点击时间 */
+    /** 鼠标移入姓名框：取消关闭、立即展开列表（空输入查默认列表） */
+    onNameHover() {
+      this.nameHovering = true
+      this.cancelNameClose()
+      this.nameDropShow = true
+      this.fetchName(sVal(this.rxForm.name).trim())
+    },
+    /** 鼠标移出姓名框：稍后关闭（若移入列表项区域会被再次取消） */
+    onNameLeave() {
+      this.nameHovering = false
+      this.cancelNameClose()
+      this.nameCloseTimer = setTimeout(() => {
+        if (!this.nameHovering) this.nameDropShow = false
+        this.nameCloseTimer = null
+      }, 200)
+    },
+    /** 姓名输入框失焦：延迟关闭，留出点击列表项时间 */
     onNameBlur() {
       if (this.nameTimer) clearTimeout(this.nameTimer)
-      setTimeout(() => { this.nameDropShow = false }, 200)
+      this.cancelNameClose()
+      this.nameCloseTimer = setTimeout(() => {
+        if (!this.nameHovering) this.nameDropShow = false
+        this.nameCloseTimer = null
+      }, 200)
     },
     /** 选中下拉中的患者记录回填表单（含 6 岁分段） */
     pickMember(m) {
@@ -872,7 +891,7 @@ export default {
 .rx-field.name-field-wrap { position: relative; }
 .name-input-wrap { position: relative; flex: 1; }
 .name-dropdown {
-  position: absolute; top: 80rpx; left: 0; right: 0; z-index: 30;
+  position: absolute; top: 70rpx; left: 0; right: 0; z-index: 30;
   max-height: 480rpx; overflow-y: auto; background: #fff;
   border: 2rpx solid #d8cfb6; border-radius: 8rpx;
   box-shadow: 0 8rpx 24rpx rgba(48,122,83,.16);
