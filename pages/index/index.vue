@@ -1069,7 +1069,7 @@ export default {
 }
 .rx-empty { font-size: 26rpx; color: #a89f8c; padding: 24rpx 0; text-align: center; }
 /* 药品查询框 + 下拉（与姓名一致风格） */
-.rx-goods-head { gap: 24rpx; }
+.rx-goods-head { justify-content: flex-start; gap: 24rpx; }
 .rx-goods-title { flex: none; }
 .rx-goods-tools { display: flex; align-items: center; gap: 16rpx; flex: none; }
 .rx-goods-search { position: relative; }
