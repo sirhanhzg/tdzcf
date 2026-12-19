@@ -537,7 +537,6 @@ export default {
       this.nameFocused = false
       this.cancelNameClose()
       this.nameDropShow = false
-      uni.showToast({ icon: 'none', title: '已回填：' + f.name })
     },
     /** 打开系统分类标签弹层（主诉 / 过敏史） */
     openDict(cat) {
