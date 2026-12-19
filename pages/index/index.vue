@@ -258,13 +258,13 @@
             </view>
             <view class="dict-selected">
               <text class="dict-sel-label">已选中：</text>
-              <text class="dict-sel-value">{{ dictPicked || '暂无选择' }}</text>
+              <text class="dict-sel-value">{{ dictPicked.length ? (dictPicked.join('，') + '（' + dictPicked.length + '/' + dictMax + '）') : '暂无选择' }}</text>
             </view>
             <view class="dict-group">
               <text class="dict-group-title">常见{{ dictCategory }}（系统分类）</text>
               <view class="dict-tags">
                 <text class="dict-tag" v-for="(t, i) in dictList" :key="i"
-                      :class="{ on: dictPicked === t }" @click="dictPicked = t">{{ t }}</text>
+                      :class="{ on: dictPicked.indexOf(t) >= 0 }" @click="toggleDict(t)">{{ t }}</text>
               </view>
             </view>
             <view class="dict-foot">
@@ -338,7 +338,8 @@ export default {
       dictPanel: false,
       dictCategory: '主诉',
       dictList: [],
-      dictPicked: ''
+      dictPicked: [],
+      dictMax: 5
     }
   },
   computed: {
@@ -538,20 +539,39 @@ export default {
       this.cancelNameClose()
       this.nameDropShow = false
     },
-    /** 打开系统分类标签弹层（主诉 / 过敏史） */
+    /** 打开系统分类标签弹层（主诉 / 过敏史），多选最多 5 项 */
+    splitPicked(v) { return (v || '').split(/[,，、;；]/).map(s => s.trim()).filter(Boolean) },
     openDict(cat) {
       this.dictCategory = cat
-      this.dictPicked = cat === '过敏史' ? (this.rxForm.allergy || '无过敏史') : (this.rxForm.memo || '')
+      this.dictPicked = this.splitPicked(cat === '过敏史' ? this.rxForm.allergy : this.rxForm.memo)
+      if (cat === '过敏史' && !this.dictPicked.length) this.dictPicked = ['无过敏史']
       this.dictList = []
       this.dictPanel = true
       getDict({ category: cat }).then((res) => {
         this.dictList = res.data || []
       }).catch((err) => this.handleAuthError(err))
     },
+    /** 多选标签切换：超过 5 项提示；过敏史中"无过敏史"与具体项互斥 */
+    toggleDict(t) {
+      const idx = this.dictPicked.indexOf(t)
+      if (idx >= 0) { this.dictPicked.splice(idx, 1); return }
+      if (this.dictPicked.length >= this.dictMax) {
+        uni.showToast({ title: '最多选择' + this.dictMax + '项', icon: 'none' })
+        return
+      }
+      if (this.dictCategory === '过敏史') {
+        if (t === '无过敏史') this.dictPicked = ['无过敏史']
+        else {
+          this.dictPicked = this.dictPicked.filter(x => x !== '无过敏史')
+          this.dictPicked.push(t)
+        }
+      } else this.dictPicked.push(t)
+    },
     closeDict() { this.dictPanel = false },
     confirmDict() {
-      if (this.dictCategory === '过敏史') this.rxForm.allergy = this.dictPicked || '无过敏史'
-      else this.rxForm.memo = this.dictPicked
+      const v = this.dictPicked.join('，')
+      if (this.dictCategory === '过敏史') this.rxForm.allergy = v || '无过敏史'
+      else this.rxForm.memo = v
       this.dictPanel = false
     },
     /** 打开药品选择弹层 */

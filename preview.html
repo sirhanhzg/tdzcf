@@ -605,7 +605,7 @@ function goWorkbench(el){
 /* ====== 处方申请 ====== */
 let RX_ITEMS = [];
 let PRE_TYPE = 1, SEX = 1, SIX = 1;   // SIX: 1=6岁及以上(默认) 0=6岁以下
-let DICT_CATEGORY='主诉', DICT_PICKED='', DICT_LIST=[];
+let DICT_CATEGORY='主诉', DICT_PICKED=[], DICT_LIST=[], DICT_MAX=5;
 function setPreType(v,el){ PRE_TYPE=v; el.parentNode.querySelectorAll('.rx-radio').forEach(r=>r.classList.remove('on')); el.classList.add('on'); }
 function setSex(v,el){ SEX=v; el.parentNode.querySelectorAll('.rx-radio').forEach(r=>{ r.classList.remove('on'); const d=r.querySelector('.rx-dot'); if(d)d.classList.remove('on'); }); el.classList.add('on'); const d=el.querySelector('.rx-dot'); if(d)d.classList.add('on'); }
 function setSix(v){
@@ -675,26 +675,46 @@ function pickMember(i){
   document.getElementById('nameDropdown').style.display='none';
 }
 
-/* 系统分类标签弹层 */
+/* 系统分类标签弹层：多选，最多 DICT_MAX 项 */
+function splitPicked(v){ return (v||'').split(/[,，、;；]/).map(s=>s.trim()).filter(Boolean); }
 function openDict(cat){
   DICT_CATEGORY=cat;
-  DICT_PICKED = cat==='过敏史' ? (document.getElementById('rxAllergy').value.trim()||'无过敏史') : document.getElementById('rxMemo').value.trim();
+  DICT_PICKED = splitPicked(cat==='过敏史' ? document.getElementById('rxAllergy').value.trim() : document.getElementById('rxMemo').value.trim());
+  if(cat==='过敏史' && !DICT_PICKED.length) DICT_PICKED=['无过敏史'];
   document.getElementById('dictTitle').textContent='选择'+cat;
   document.getElementById('dictGroupTitle').textContent='常见'+cat+'（系统分类）';
-  document.getElementById('dictPickedText').textContent=DICT_PICKED||'暂无选择';
+  renderPicked();
   document.getElementById('dictTags').innerHTML='<div class="gp-empty">加载中…</div>';
   document.getElementById('dictMask').style.display='flex';
   api('/dict',{category:cat}).then(r=>{
     DICT_LIST=r.data||[];
     if(!DICT_LIST.length){ document.getElementById('dictTags').innerHTML='<div class="gp-empty">暂无标签数据</div>'; return; }
-    document.getElementById('dictTags').innerHTML=DICT_LIST.map((t,i)=>`<span class="dict-tag${t===DICT_PICKED?' on':''}" id="dtag${i}" onclick="pickTag(${i})">${t}</span>`).join('');
+    document.getElementById('dictTags').innerHTML=DICT_LIST.map((t,i)=>`<span class="dict-tag${DICT_PICKED.indexOf(t)>=0?' on':''}" id="dtag${i}" onclick="pickTag(${i})">${t}</span>`).join('');
   }).catch(()=>{ document.getElementById('dictTags').innerHTML='<div class="gp-empty">加载失败</div>'; });
 }
-function pickTag(i){ DICT_PICKED=DICT_LIST[i]||''; document.querySelectorAll('.dict-tag').forEach(t=>t.classList.remove('on')); const el=document.getElementById('dtag'+i); if(el)el.classList.add('on'); document.getElementById('dictPickedText').textContent=DICT_PICKED; }
+function renderPicked(){
+  document.getElementById('dictPickedText').textContent=DICT_PICKED.length ? (DICT_PICKED.join('，')+'（'+DICT_PICKED.length+'/'+DICT_MAX+'）') : '暂无选择';
+}
+function pickTag(i){
+  const t=DICT_LIST[i]||''; if(!t) return;
+  const idx=DICT_PICKED.indexOf(t);
+  if(idx>=0){ DICT_PICKED.splice(idx,1); }
+  else{
+    if(DICT_PICKED.length>=DICT_MAX){ alert('最多选择'+DICT_MAX+'项'); return; }
+    // 过敏史：选择具体过敏项时自动移除"无过敏史"，反之亦然
+    if(DICT_CATEGORY==='过敏史'){
+      if(t==='无过敏史') DICT_PICKED=['无过敏史'];
+      else { DICT_PICKED=DICT_PICKED.filter(x=>x!=='无过敏史'); DICT_PICKED.push(t); }
+    } else DICT_PICKED.push(t);
+  }
+  const el=document.getElementById('dtag'+i); if(el) el.classList.toggle('on', DICT_PICKED.indexOf(t)>=0);
+  renderPicked();
+}
 function closeDict(){ document.getElementById('dictMask').style.display='none'; }
 function confirmDict(){
-  if(DICT_CATEGORY==='过敏史') document.getElementById('rxAllergy').value=DICT_PICKED||'无过敏史';
-  else document.getElementById('rxMemo').value=DICT_PICKED||'';
+  const v=DICT_PICKED.join('，');
+  if(DICT_CATEGORY==='过敏史') document.getElementById('rxAllergy').value=v||'无过敏史';
+  else document.getElementById('rxMemo').value=v;
   closeDict();
 }
 function openGoods(){ document.getElementById('goodsMask').style.display='flex'; document.getElementById('gpKeyword').value=''; searchGoods(); }
