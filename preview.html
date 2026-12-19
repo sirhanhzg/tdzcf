@@ -355,7 +355,7 @@
           </div>
           <div class="rx-grid">
             <div class="rx-field name-field-wrap"><span class="rx-label req">姓名</span>
-              <div class="name-input-wrap">
+              <div class="name-input-wrap" onmouseenter="onNameHover()" onmouseleave="onNameLeave()">
                 <input class="rx-input" id="rxName" placeholder="请输入或搜索姓名" oninput="onNameInput()" onblur="onNameBlur()" autocomplete="off">
                 <div class="name-dropdown" id="nameDropdown" style="display:none"></div>
               </div>
@@ -630,6 +630,8 @@ function onNameInput(){
   if(!kw){ document.getElementById('nameDropdown').style.display='none'; return; }
   nameTimer=setTimeout(()=>searchName(kw),300);
 }
+function onNameHover(){ const kw=document.getElementById('rxName').value.trim(); searchName(kw); }
+function onNameLeave(){ setTimeout(()=>{document.getElementById('nameDropdown').style.display='none';},200); }
 function onNameBlur(){ if(nameTimer) clearTimeout(nameTimer); setTimeout(()=>{document.getElementById('nameDropdown').style.display='none';},200); }
 async function searchName(kw){
   const box=document.getElementById('nameDropdown');
@@ -640,7 +642,7 @@ async function searchName(kw){
     window._MEMBERS=arr;
     box.innerHTML=arr.map((m,i)=>`<div class="nd-item" onclick="pickMember(${i})">
       <span class="nd-name">${m.name||''} · ${m.sex===0?'女':'男'}</span>
-      <span class="nd-spec">${m.tell||m.idno||'无联系方式'} · ${m.source==='member'?'会员':'历史处方'}</span></div>`).join('');
+      <span class="nd-spec">${m.tell||m.idno||'无联系方式'} · ${m.addr||'无地址'}</span></div>`).join('');
   }catch(e){ box.innerHTML='<div class="nd-item nd-empty">查询失败</div>'; }
 }
 function pickMember(i){

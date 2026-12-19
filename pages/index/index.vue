@@ -160,14 +160,14 @@
               <!-- 姓名：输入即自动下拉匹配患者，选中回填；也可手动输入新姓名 -->
               <view class="rx-field name-field-wrap">
                 <text class="rx-label req">姓名</text>
-                <view class="name-input-wrap">
+                <view class="name-input-wrap" @mouseenter="onNameHover" @mouseleave="onNameLeave">
                   <input class="rx-input" v-model="rxForm.name" @input="onNameInput" @blur="onNameBlur" placeholder="请输入或搜索姓名" />
                   <view class="name-dropdown" v-if="nameDropShow">
                     <view v-if="nameLoading" class="nd-item nd-empty">加载中…</view>
                     <view v-else-if="nameList.length === 0" class="nd-item nd-empty">无匹配患者，可直接手动输入</view>
                     <view v-else class="nd-item" v-for="(m, i) in nameList" :key="i" @click="pickMember(m)">
                       <text class="nd-name">{{ m.name }} · {{ m.sex === 0 ? '女' : '男' }}</text>
-                      <text class="nd-spec">{{ m.tell || m.idno || '无联系方式' }} · {{ m.source === 'member' ? '会员' : '历史处方' }}</text>
+                      <text class="nd-spec">{{ m.tell || m.idno || '无联系方式' }} · {{ m.addr || '无地址' }}</text>
                     </view>
                   </view>
                 </view>
@@ -244,31 +244,6 @@
                   <text class="gp-spec">{{ g['规格'] }} · {{ g['单位'] }} · {{ g['成分类别'] }}</text>
                 </view>
                 <text class="gp-add">选择</text>
-              </view>
-            </scroll-view>
-          </view>
-        </view>
-
-        <!-- 患者查询弹层 -->
-        <view class="goods-mask" v-if="memberPanel" @click="closeMember">
-          <view class="goods-panel" @click.stop>
-            <view class="gp-head">
-              <text class="gp-title">查询患者</text>
-              <text class="gp-close" @click="closeMember">关闭</text>
-            </view>
-            <view class="gp-search">
-              <input class="gp-input" v-model="memberKeyword" placeholder="输入姓名/手机号/证件号搜索" @confirm="searchMember" />
-              <view class="gp-search-btn" @click="searchMember">查询</view>
-            </view>
-            <scroll-view class="gp-list" scroll-y>
-              <view v-if="memberLoading" class="gp-empty">加载中…</view>
-              <view v-else-if="memberList.length === 0" class="gp-empty">暂无记录，可直接手动填写姓名</view>
-              <view class="gp-item" v-for="(m, i) in memberList" :key="i" @click="pickMember(m)">
-                <view class="gp-item-l">
-                  <text class="gp-name">{{ m.name }} · {{ m.sex === 0 ? '女' : '男' }}</text>
-                  <text class="gp-spec">{{ m.tell || m.idno || '无联系方式' }} · {{ m.source === 'member' ? '会员' : '历史处方' }}</text>
-                </view>
-                <text class="gp-add">选中</text>
               </view>
             </scroll-view>
           </view>
@@ -352,11 +327,6 @@ export default {
       goodsList: [],
       goodsLoading: false,
       rxSaving: false,
-      // 患者查询弹层
-      memberPanel: false,
-      memberKeyword: '',
-      memberList: [],
-      memberLoading: false,
       // 姓名输入自动下拉
       nameDropShow: false,
       nameList: [],
@@ -521,6 +491,21 @@ export default {
         }).catch((err) => { this.nameLoading = false; this.handleAuthError(err) })
       }, 300)
     },
+    /** 鼠标移入姓名框：直接弹出查询列表（空输入查默认列表，有输入按输入查） */
+    onNameHover() {
+      if (this.nameTimer) clearTimeout(this.nameTimer)
+      const kw = sVal(this.rxForm.name).trim()
+      this.nameLoading = true
+      this.nameDropShow = true
+      getMember({ keyword: kw }).then((res) => {
+        this.nameList = res.data || []
+        this.nameLoading = false
+      }).catch((err) => { this.nameLoading = false; this.handleAuthError(err) })
+    },
+    /** 鼠标移出姓名框：延迟关闭，留出点击列表项时间 */
+    onNameLeave() {
+      setTimeout(() => { this.nameDropShow = false }, 200)
+    },
     /** 姓名输入框失焦：延迟关闭下拉，留出点击时间 */
     onNameBlur() {
       if (this.nameTimer) clearTimeout(this.nameTimer)
@@ -544,7 +529,6 @@ export default {
       f.allergy = sVal(m.allergy) || '无过敏史'
       if (m.six === 0 || m.six === 1) f.six = Number(m.six)
       this.nameDropShow = false
-      this.memberPanel = false
       uni.showToast({ icon: 'none', title: '已回填：' + f.name })
     },
     /** 打开系统分类标签弹层（主诉 / 过敏史） */
