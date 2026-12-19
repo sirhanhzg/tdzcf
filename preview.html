@@ -355,8 +355,8 @@
           </div>
           <div class="rx-grid">
             <div class="rx-field name-field-wrap"><span class="rx-label req">姓名</span>
-              <div class="name-input-wrap" onmouseenter="onNameHover()" onmouseleave="onNameLeave()">
-                <input class="rx-input" id="rxName" placeholder="请输入或搜索姓名" oninput="onNameInput()" onblur="onNameBlur()" autocomplete="off">
+              <div class="name-input-wrap">
+                <input class="rx-input" id="rxName" placeholder="请输入或搜索姓名" onfocus="onNameFocus()" oninput="onNameInput()" onblur="onNameBlur()" autocomplete="off">
                 <div class="name-dropdown" id="nameDropdown" style="display:none"></div>
               </div>
             </div>
@@ -621,43 +621,42 @@ function setSix(v){
   ['rxAge','rxAgeY','rxAgeM','rxWht','rxGuardian','rxGuardianIdno','rxGuardianPh','rxTel'].forEach(id=>{const e=document.getElementById(id); if(e)e.value='';});
 }
 
-/* 患者查询：姓名输入自动下拉匹配 */
-let nameTimer=null, nameCloseTimer=null, nameHovering=false;
+/* 患者查询：姓名框获得焦点自动下拉匹配 */
+let nameTimer=null, nameCloseTimer=null, nameFocused=false;
 function val(v){ return v===null||v===undefined?'':String(v); }
 function cancelNameClose(){ if(nameCloseTimer){ clearTimeout(nameCloseTimer); nameCloseTimer=null; } }
 function scheduleNameClose(){
   cancelNameClose();
   nameCloseTimer=setTimeout(()=>{
-    if(!nameHovering) document.getElementById('nameDropdown').style.display='none';
+    if(!nameFocused) document.getElementById('nameDropdown').style.display='none';
     nameCloseTimer=null;
   },200);
 }
 function onNameInput(){
   const kw=document.getElementById('rxName').value.trim();
+  nameFocused=true; cancelNameClose();
   if(nameTimer) clearTimeout(nameTimer);
-  cancelNameClose();
   if(!kw){ document.getElementById('nameDropdown').style.display='none'; return; }
   nameTimer=setTimeout(()=>searchName(kw),300);
 }
-function onNameHover(){
-  nameHovering=true; cancelNameClose();
+function onNameFocus(){
+  nameFocused=true; cancelNameClose();
   document.getElementById('nameDropdown').style.display='block';
   searchName(document.getElementById('rxName').value.trim());
 }
-function onNameLeave(){ nameHovering=false; scheduleNameClose(); }
-function onNameBlur(){ if(nameTimer) clearTimeout(nameTimer); scheduleNameClose(); }
+function onNameBlur(){ nameFocused=false; if(nameTimer) clearTimeout(nameTimer); scheduleNameClose(); }
 async function searchName(kw){
   const box=document.getElementById('nameDropdown');
   box.innerHTML='<div class="nd-item nd-empty">加载中…</div>'; box.style.display='block';
   try{
     const r=await api('/member',{keyword:kw}); const arr=r.data||[];
-    if(!nameHovering) return;   // 鼠标已离开，不重新显示
+    if(!nameFocused) return;   // 已失焦，不重新显示
     if(!arr.length){ box.innerHTML='<div class="nd-item nd-empty">无匹配患者，可直接手动输入</div>'; return; }
     window._MEMBERS=arr;
     box.innerHTML=arr.map((m,i)=>`<div class="nd-item" onclick="pickMember(${i})">
       <span class="nd-name">${m.name||''} · ${m.sex===0?'女':'男'}</span>
       <span class="nd-spec">${m.tell||m.idno||'无联系方式'} · ${m.addr||'无地址'}</span></div>`).join('');
-  }catch(e){ if(nameHovering) box.innerHTML='<div class="nd-item nd-empty">查询失败</div>'; }
+  }catch(e){ if(nameFocused) box.innerHTML='<div class="nd-item nd-empty">查询失败</div>'; }
 }
 function pickMember(i){
   const m=(window._MEMBERS||[])[i]; if(!m) return;
@@ -671,6 +670,7 @@ function pickMember(i){
   const female=(m.sex===0||m.sex==='女');
   document.querySelectorAll('[data-sex]').forEach(el=>{ const on=Number(el.getAttribute('data-sex'))===(female?0:1); el.classList.toggle('on',on); const d=el.querySelector('.rx-dot'); if(d)d.classList.toggle('on',on); });
   SEX=female?0:1;
+  nameFocused=false; cancelNameClose();
   document.getElementById('nameDropdown').style.display='none';
 }
 

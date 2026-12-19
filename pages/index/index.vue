@@ -160,8 +160,8 @@
               <!-- 姓名：输入即自动下拉匹配患者，选中回填；也可手动输入新姓名 -->
               <view class="rx-field name-field-wrap">
                 <text class="rx-label req">姓名</text>
-                <view class="name-input-wrap" @mouseenter="onNameHover" @mouseleave="onNameLeave">
-                  <input class="rx-input" v-model="rxForm.name" @input="onNameInput" @blur="onNameBlur" placeholder="请输入或搜索姓名" />
+                <view class="name-input-wrap">
+                  <input class="rx-input" v-model="rxForm.name" @focus="onNameFocus" @input="onNameInput" @blur="onNameBlur" placeholder="请输入或搜索姓名" />
                   <view class="name-dropdown" v-if="nameDropShow">
                     <view v-if="nameLoading" class="nd-item nd-empty">加载中…</view>
                     <view v-else-if="nameList.length === 0" class="nd-item nd-empty">无匹配患者，可直接手动输入</view>
@@ -333,7 +333,7 @@ export default {
       nameLoading: false,
       nameTimer: null,
       nameCloseTimer: null,
-      nameHovering: false,
+      nameFocused: false,
       // 系统分类标签弹层（主诉 / 过敏史）
       dictPanel: false,
       dictCategory: '主诉',
@@ -473,30 +473,32 @@ export default {
       this.rxForm.guardianph = ''
       this.rxForm.tell = ''
     },
-    /** 姓名输入：防抖查询匹配患者，弹出下拉列表 */
+    /** 姓名框获得焦点：取消关闭、展开列表（空输入查默认列表） */
+    onNameFocus() {
+      this.nameFocused = true
+      this.cancelNameClose()
+      this.nameDropShow = true
+      this.fetchName(sVal(this.rxForm.name).trim())
+    },
+    /** 姓名输入：防抖查询匹配患者，保持列表展开 */
     onNameInput(e) {
       const kw = (e && e.detail && e.detail.value !== undefined) ? e.detail.value : this.rxForm.name
       this.rxForm.name = kw
+      this.nameFocused = true
+      this.cancelNameClose()
       if (this.nameTimer) clearTimeout(this.nameTimer)
       const val = sVal(kw).trim()
       if (!val) {
-        this.nameDropShow = false
         this.nameList = []
         return
       }
-      this.nameTimer = setTimeout(() => {
-        this.nameLoading = true
-        this.nameDropShow = true
-        getMember({ keyword: val }).then((res) => {
-          this.nameList = res.data || []
-          this.nameLoading = false
-        }).catch((err) => { this.nameLoading = false; this.handleAuthError(err) })
-      }, 300)
+      this.nameTimer = setTimeout(() => this.fetchName(val), 300)
     },
-    /** 姓名查询：拉取列表数据（不改显隐，显隐由 hover/leave 精确控制） */
+    /** 姓名查询：拉取列表数据（不改显隐，显隐由 focus/blur 精确控制） */
     fetchName(kw) {
       this.nameLoading = true
       getMember({ keyword: kw }).then((res) => {
+        if (!this.nameFocused) return
         this.nameList = res.data || []
         this.nameLoading = false
       }).catch((err) => { this.nameLoading = false; this.handleAuthError(err) })
@@ -505,28 +507,13 @@ export default {
     cancelNameClose() {
       if (this.nameCloseTimer) { clearTimeout(this.nameCloseTimer); this.nameCloseTimer = null }
     },
-    /** 鼠标移入姓名框：取消关闭、立即展开列表（空输入查默认列表） */
-    onNameHover() {
-      this.nameHovering = true
-      this.cancelNameClose()
-      this.nameDropShow = true
-      this.fetchName(sVal(this.rxForm.name).trim())
-    },
-    /** 鼠标移出姓名框：稍后关闭（若移入列表项区域会被再次取消） */
-    onNameLeave() {
-      this.nameHovering = false
-      this.cancelNameClose()
-      this.nameCloseTimer = setTimeout(() => {
-        if (!this.nameHovering) this.nameDropShow = false
-        this.nameCloseTimer = null
-      }, 200)
-    },
     /** 姓名输入框失焦：延迟关闭，留出点击列表项时间 */
     onNameBlur() {
+      this.nameFocused = false
       if (this.nameTimer) clearTimeout(this.nameTimer)
       this.cancelNameClose()
       this.nameCloseTimer = setTimeout(() => {
-        if (!this.nameHovering) this.nameDropShow = false
+        if (!this.nameFocused) this.nameDropShow = false
         this.nameCloseTimer = null
       }, 200)
     },
@@ -547,6 +534,8 @@ export default {
       f.memo = sVal(m.memo)
       f.allergy = sVal(m.allergy) || '无过敏史'
       if (m.six === 0 || m.six === 1) f.six = Number(m.six)
+      this.nameFocused = false
+      this.cancelNameClose()
       this.nameDropShow = false
       uni.showToast({ icon: 'none', title: '已回填：' + f.name })
     },
