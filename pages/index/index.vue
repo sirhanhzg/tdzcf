@@ -861,7 +861,7 @@ export default {
 .rx-grid { display: flex; flex-wrap: wrap; gap: 20rpx 32rpx; }
 .rx-field { width: calc((100% - 64rpx) / 3); display: flex; align-items: center; }
 .rx-field.full { width: 100%; }
-.rx-label { width: 140rpx; font-size: 26rpx; color: #4a463e; flex-shrink: 0; }
+.rx-label { width: 140rpx; font-size: 26rpx; color: #4a463e; flex-shrink: 0; text-align: right; }
 .rx-field.child-only .rx-label { width: 180rpx; }
 .rx-label.req::before { content: '*'; color: #b04a3a; margin-right: 6rpx; }
 .rx-input {
