@@ -39,6 +39,12 @@ export function getRxGoods(params) {
   return request('/tdzcf/rx/goods', 'POST', params || {})
 }
 
+/** 药品明细下拉选项：从 b_rxgoodsv 真实 distinct 取值，{ 单位:[..],用法:[..],剂量单位:[..],给药途径:[..] } */
+export function getRxOpts() {
+  if (USE_MOCK) return Promise.resolve({ code: 200, msg: '成功', data: { 单位: [], 用法: [], 剂量单位: [], 给药途径: [] } })
+  return request('/tdzcf/rx/opts', 'POST', {})
+}
+
 /** 保存处方申请：bill + items，返回 { no } */
 export function saveRx(data) {
   if (USE_MOCK) return Promise.resolve({ code: 200, msg: '成功', data: { no: 'mock' + Date.now() } })

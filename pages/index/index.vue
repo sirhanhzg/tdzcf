@@ -294,7 +294,7 @@
 
 <script>
 import LoginView from '@/components/login-view.vue'
-import { getNums, getChart, getExpire, getRxGoods, saveRx, getDict, getMember } from '@/common/api'
+import { getNums, getChart, getExpire, getRxGoods, getRxOpts, saveRx, getDict, getMember } from '@/common/api'
 import { getUser, getToken, clearAuth } from '@/common/auth'
 
 /** 回填取值：null/undefined 归一为空串 */
@@ -343,10 +343,11 @@ export default {
       goodsTimer: null,
       goodsCloseTimer: null,
       goodsFocused: false,
-      unitOpts: ['盒','瓶','克','支','袋','大盒','包','片','个','板','管','罐','桶'],
-      wayOpts: ['一日三次','一日两次','一日一次','两日一次'],
-      doseOpts: ['片','粒','袋','ml','枚','g'],
-      routeOpts: ['口服','外用'],
+      // 药品明细下拉选项：由后端 /opts 从 b_rxgoodsv 真实取值动态加载，不写死
+      unitOpts: [],
+      wayOpts: [],
+      doseOpts: [],
+      routeOpts: [],
       rxSaving: false,
       // 姓名输入自动下拉
       nameDropShow: false,
@@ -426,6 +427,7 @@ export default {
     getNums().then((res) => {
       this.nums = res.data || {}
       this.logged = true
+      this.loadRxOpts()
       this.loadChart()
       this.loadExpire()
     }).catch((err) => this.handleAuthError(err))
@@ -444,6 +446,7 @@ export default {
       this.currentView = 'home'
       getNums().then((res) => {
         this.nums = res.data || {}
+        this.loadRxOpts()
         this.loadChart()
         this.loadExpire()
       }).catch((err) => this.handleAuthError(err))
@@ -626,12 +629,25 @@ export default {
       }).catch((err) => { this.goodsLoading = false; this.handleAuthError(err) })
     },
     goodsGo(p) { if (p < 1 || p > this.goodsPages) return; this.searchGoods(p) },
+    /** 加载药品明细下拉选项（后端从 b_rxgoodsv 真实取值 distinct） */
+    loadRxOpts() {
+      getRxOpts().then((res) => {
+        const d = res.data || {}
+        this.unitOpts = d['单位'] || []
+        this.wayOpts = d['用法'] || []
+        this.doseOpts = d['剂量单位'] || []
+        this.routeOpts = d['给药途径'] || []
+      }).catch((err) => this.handleAuthError(err))
+    },
+    firstOpt(arr, fallback) { return (arr && arr.length) ? arr[0] : (fallback || '') },
     /** 选中一个药品加入处方明细 */
     addRxItem(g) {
       this.rxItems.push({
         名称: g['名称'] || '', 规格: g['规格'] || '', 数量: 1,
-        单位: g['单位'] || '盒', 用法: g['用法'] || '一日三次', 用量: g['用量'] || 1,
-        剂量单位: g['剂量单位'] || '片', 给药途径: g['给药途径'] || '口服',
+        单位: g['单位'] || this.firstOpt(this.unitOpts, '盒'),
+        用法: g['用法'] || this.firstOpt(this.wayOpts, '一日三次'), 用量: g['用量'] || 1,
+        剂量单位: g['剂量单位'] || this.firstOpt(this.doseOpts, '片'),
+        给药途径: g['给药途径'] || this.firstOpt(this.routeOpts, '口服'),
         用药天数: 2, 备注: '', 系统码: g['系统码'] || ''
       })
       this.goodsFocused = false; this.cancelGoodsClose()

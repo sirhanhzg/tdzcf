@@ -522,6 +522,7 @@ async function enterApp(nums){
   applyExpireNotice((USER && USER.expireNotice) || '');
   renderNums(nums||{});
   showApp();
+  await loadRxOpts();
   await loadChart();
   await refreshExpire();
 }
@@ -738,10 +739,16 @@ function confirmDict(){
 /* 药品查询：输入条码/名称/助记码下拉，支持翻页（与姓名一致交互） */
 let goodsTimer=null, goodsCloseTimer=null, goodsFocused=false;
 let goodsPage=1, goodsSize=10, goodsTotal=0, goodsKw='';
-const RX_UNITS=['盒','瓶','克','支','袋','大盒','包','片','个','板','管','罐','桶'];
-const RX_WAYS=['一日三次','一日两次','一日一次','两日一次'];
-const RX_DOSES=['片','粒','袋','ml','枚','g'];
-const RX_ROUTES=['口服','外用'];
+/* 下拉选项由后端 /opts 从 b_rxgoodsv 真实取值动态加载，不在前端写死 */
+let RX_UNITS=[], RX_WAYS=[], RX_DOSES=[], RX_ROUTES=[];
+function firstOpt(arr, fallback){ return (arr&&arr.length)?arr[0]:(fallback||''); }
+async function loadRxOpts(){
+  try{
+    const r=await api('/opts',{});
+    const d=(r&&r.data)||{};
+    RX_UNITS=d['单位']||[]; RX_WAYS=d['用法']||[]; RX_DOSES=d['剂量单位']||[]; RX_ROUTES=d['给药途径']||[];
+  }catch(e){ /* 接口不可用时保留空数组，渲染时仍保留已填值 */ }
+}
 function cancelGoodsClose(){ if(goodsCloseTimer){ clearTimeout(goodsCloseTimer); goodsCloseTimer=null; } }
 function scheduleGoodsClose(){
   cancelGoodsClose();
@@ -787,7 +794,11 @@ function renderGoodsPager(){
 function goodsGo(p){ const pages=Math.max(1,Math.ceil(goodsTotal/goodsSize)); if(p<1||p>pages) return; searchGoods(p); }
 function addRxItem(i){
   const g=(window._RX_GOODS||[])[i]; if(!g) return;
-  RX_ITEMS.push({名称:g['名称']||'',规格:g['规格']||'',数量:1,单位:g['单位']||'盒',用法:g['用法']||'一日三次',用量:g['用量']||1,剂量单位:g['剂量单位']||'片',给药途径:g['给药途径']||'口服',用药天数:2,备注:'',系统码:g['系统码']||''});
+  RX_ITEMS.push({名称:g['名称']||'',规格:g['规格']||'',数量:1,
+    单位:g['单位']||firstOpt(RX_UNITS,'盒'), 用法:g['用法']||firstOpt(RX_WAYS,'一日三次'),
+    用量:g['用量']||1, 剂量单位:g['剂量单位']||firstOpt(RX_DOSES,'片'),
+    给药途径:g['给药途径']||firstOpt(RX_ROUTES,'口服'),
+    用药天数:2,备注:'',系统码:g['系统码']||''});
   goodsFocused=false; cancelGoodsClose();
   document.getElementById('goodsDropdown').style.display='none';
   document.getElementById('rxGoodsKw').value='';
@@ -795,7 +806,12 @@ function addRxItem(i){
 }
 function removeRxItem(i){ RX_ITEMS.splice(i,1); renderRxItems(); }
 function setRxField(i,k,v){ if(RX_ITEMS[i]) RX_ITEMS[i][k]=v; }
-function selOpts(list,cur){ return list.map(x=>`<option value="${x}"${x===cur?' selected':''}>${x}</option>`).join(''); }
+function selOpts(list,cur){
+  // 若当前值不在真实选项里（如历史回填的旧值），保留该值避免下拉丢失已填内容
+  const arr=(list&&list.length)?list.slice():[];
+  if(cur && arr.indexOf(cur)<0) arr.unshift(cur);
+  return arr.map(x=>`<option value="${x}"${x===cur?' selected':''}>${x}</option>`).join('');
+}
 function renderRxItems(){
   document.getElementById('rxEmpty').style.display=RX_ITEMS.length?'none':'block';
   document.getElementById('rxItems').innerHTML=RX_ITEMS.map((it,i)=>`<div class="rx-item">
