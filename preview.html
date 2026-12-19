@@ -191,8 +191,13 @@
   .rx-add-btn { font-size:13px; color:#fff; background:#307a53; padding:5px 13px; border-radius:4px; cursor:pointer; }
   .rx-empty { font-size:13px; color:#a89f8c; padding:12px 0; text-align:center; }
   /* 药品查询框 + 下拉（与姓名一致风格） */
-  .rx-goods-search { position:relative; margin-bottom:12px; }
-  .rx-goods-search .rx-input { flex:none; width:100%; box-sizing:border-box; }
+  .rx-goods-head { gap:16px; }
+  .rx-goods-title { flex:none; }
+  .rx-goods-tools { display:flex; align-items:center; gap:10px; flex:none; }
+  .rx-goods-search { position:relative; }
+  .rx-goods-search .rx-input { flex:none; width:260px; box-sizing:border-box; }
+  .rx-common-btn { font-size:13px; color:#fff; background:#c8873a; padding:7px 14px; border-radius:4px; cursor:pointer; white-space:nowrap; }
+  .rx-common-btn:hover { background:#b07630; }
   .goods-dropdown { position:absolute; top:34px; left:0; right:0; z-index:35; max-height:320px; overflow-y:auto; background:#fff; border:1px solid #d8cfb6; border-radius:4px; box-shadow:0 6px 18px rgba(48,122,83,.16); }
   .gd-item { display:flex; flex-direction:column; gap:3px; padding:8px 10px; border-bottom:1px solid #f0ebdd; cursor:pointer; }
   .gd-item:hover { background:#f7f3e9; }
@@ -408,15 +413,20 @@
         </div>
 
         <div class="rx-card">
-          <div class="rx-card-title"><span>药品信息</span></div>
-          <div class="rx-goods-search">
-            <input class="rx-input" id="rxGoodsKw" placeholder="请输入条码/名称/助记码" onfocus="onGoodsFocus()" oninput="onGoodsInput()" onblur="onGoodsBlur()" autocomplete="off">
-            <div class="goods-dropdown" id="goodsDropdown" style="display:none">
-              <div id="goodsDropList"></div>
-              <div class="gd-pager" id="goodsPager"></div>
+          <div class="rx-card-title rx-goods-head">
+            <span class="rx-goods-title">药品信息</span>
+            <div class="rx-goods-tools">
+              <div class="rx-goods-search">
+                <input class="rx-input" id="rxGoodsKw" placeholder="请输入条码/名称/助记码" onfocus="onGoodsFocus()" oninput="onGoodsInput()" onblur="onGoodsBlur()" autocomplete="off">
+                <div class="goods-dropdown" id="goodsDropdown" style="display:none">
+                  <div id="goodsDropList"></div>
+                  <div class="gd-pager" id="goodsPager"></div>
+                </div>
+              </div>
+              <span class="rx-common-btn" onclick="openCommonGoods()">常用选择</span>
             </div>
           </div>
-          <div class="rx-empty" id="rxEmpty">暂无药品，请在上方输入条码/名称/助记码选择</div>
+          <div class="rx-empty" id="rxEmpty">暂无药品，请在上方输入条码/名称/助记码选择，或点击"常用选择"</div>
           <div id="rxItems"></div>
         </div>
 
@@ -433,6 +443,19 @@
             <div class="dict-tags" id="dictTags"></div>
           </div>
           <div class="dict-foot"><span class="dict-cancel" onclick="closeDict()">取消</span><span class="dict-ok" onclick="confirmDict()">确认选择</span></div>
+        </div>
+      </div>
+
+      <!-- 常用药品选择弹层（历史处方高频） -->
+      <div class="goods-mask" id="commonMask" style="display:none" onclick="closeCommonGoods()">
+        <div class="goods-panel common-panel" onclick="event.stopPropagation()">
+          <div class="gp-head"><span class="gp-title">常用药品（历史处方高频）</span><span class="gp-close" onclick="closeCommonGoods()">关闭</span></div>
+          <div class="gp-search">
+            <input class="gp-input" id="commonKw" placeholder="输入名称/助记码筛选" oninput="onCommonInput()" autocomplete="off">
+            <div class="gp-search-btn" onclick="searchCommon(1)">查询</div>
+          </div>
+          <div class="gp-list" id="commonList"></div>
+          <div class="gd-pager" id="commonPager"></div>
         </div>
       </div>
 
@@ -792,17 +815,58 @@ function renderGoodsPager(){
     <span class="gd-btn" onclick="goodsGo(${goodsPage+1})" ${goodsPage>=pages?'disabled':''}>下一页</span>`;
 }
 function goodsGo(p){ const pages=Math.max(1,Math.ceil(goodsTotal/goodsSize)); if(p<1||p>pages) return; searchGoods(p); }
-function addRxItem(i){
-  const g=(window._RX_GOODS||[])[i]; if(!g) return;
+function addRxItem(i){ const g=(window._RX_GOODS||[])[i]; if(!g) return; addGoodsObj(g);
+  goodsFocused=false; cancelGoodsClose();
+  document.getElementById('goodsDropdown').style.display='none';
+  document.getElementById('rxGoodsKw').value='';
+}
+function addGoodsObj(g){
   RX_ITEMS.push({名称:g['名称']||'',规格:g['规格']||'',数量:1,
     单位:g['单位']||firstOpt(RX_UNITS,'盒'), 用法:g['用法']||firstOpt(RX_WAYS,'一日三次'),
     用量:g['用量']||1, 剂量单位:g['剂量单位']||firstOpt(RX_DOSES,'片'),
     给药途径:g['给药途径']||firstOpt(RX_ROUTES,'口服'),
     用药天数:2,备注:'',系统码:g['系统码']||''});
-  goodsFocused=false; cancelGoodsClose();
-  document.getElementById('goodsDropdown').style.display='none';
-  document.getElementById('rxGoodsKw').value='';
   renderRxItems();
+}
+/* 常用药品弹层（历史处方高频） */
+let commonPage=1, commonSize=20, commonTotal=0, commonTimer=null;
+function openCommonGoods(){
+  document.getElementById('commonMask').style.display='flex';
+  document.getElementById('commonKw').value='';
+  searchCommon(1);
+}
+function closeCommonGoods(){ document.getElementById('commonMask').style.display='none'; }
+function onCommonInput(){
+  if(commonTimer) clearTimeout(commonTimer);
+  commonTimer=setTimeout(()=>searchCommon(1),300);
+}
+async function searchCommon(page){
+  commonPage=page;
+  const list=document.getElementById('commonList');
+  list.innerHTML='<div class="gp-empty">加载中…</div>';
+  try{
+    const r=await api('/commongoods',{keyword:document.getElementById('commonKw').value.trim(),page:commonPage,size:commonSize});
+    const d=r.data||{}, arr=d.list||[];
+    commonTotal=Number(d.total)||0;
+    window._COMMON_GOODS=arr;
+    if(!arr.length){ list.innerHTML='<div class="gp-empty">暂无常用药品</div>'; renderCommonPager(); return; }
+    list.innerHTML=arr.map((g,i)=>`<div class="gp-item" onclick="pickCommon(${i})">
+      <div class="gp-item-l"><span class="gp-name">${g['名称']||''}</span><span class="gp-spec">${g['规格']||''} · ${g['单位']||''} · ${g['成分类别']||''}</span></div>
+      <span class="gp-add">选择</span></div>`).join('');
+    renderCommonPager();
+  }catch(e){ list.innerHTML='<div class="gp-empty">加载失败</div>'; }
+}
+function renderCommonPager(){
+  const pages=Math.max(1,Math.ceil(commonTotal/commonSize));
+  document.getElementById('commonPager').innerHTML=`<span class="gd-btn" onclick="commonGo(${commonPage-1})" ${commonPage<=1?'disabled':''}>上一页</span>
+    <span class="gd-info">第 ${commonPage}/${pages} 页 · 共 ${commonTotal} 条</span>
+    <span class="gd-btn" onclick="commonGo(${commonPage+1})" ${commonPage>=pages?'disabled':''}>下一页</span>`;
+}
+function commonGo(p){ const pages=Math.max(1,Math.ceil(commonTotal/commonSize)); if(p<1||p>pages) return; searchCommon(p); }
+function pickCommon(i){
+  const g=(window._COMMON_GOODS||[])[i]; if(!g) return;
+  addGoodsObj(g);
+  closeCommonGoods();
 }
 function removeRxItem(i){ RX_ITEMS.splice(i,1); renderRxItems(); }
 function setRxField(i,k,v){ if(RX_ITEMS[i]) RX_ITEMS[i][k]=v; }

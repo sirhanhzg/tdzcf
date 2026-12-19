@@ -45,6 +45,12 @@ export function getRxOpts() {
   return request('/tdzcf/rx/opts', 'POST', {})
 }
 
+/** 常用药品（历史处方高频）：从 b_rxs 统计，keyword/page/size */
+export function getCommonGoods(params) {
+  if (USE_MOCK) return Promise.resolve({ code: 200, msg: '成功', data: { list: [], total: 0 } })
+  return request('/tdzcf/rx/commongoods', 'POST', params || {})
+}
+
 /** 保存处方申请：bill + items，返回 { no } */
 export function saveRx(data) {
   if (USE_MOCK) return Promise.resolve({ code: 200, msg: '成功', data: { no: 'mock' + Date.now() } })

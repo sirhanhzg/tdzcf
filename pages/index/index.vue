@@ -207,25 +207,30 @@
 
           <!-- 药品信息 -->
           <view class="rx-card">
-            <view class="rx-card-title"><text>药品信息</text></view>
-            <view class="rx-goods-search">
-              <input class="rx-input" v-model="goodsKw" placeholder="请输入条码/名称/助记码"
-                     @focus="onGoodsFocus" @input="onGoodsInput" @blur="onGoodsBlur" confirm-type="search" />
-              <view class="goods-dropdown" v-if="goodsDropShow">
-                <view v-if="goodsLoading" class="gd-empty">加载中…</view>
-                <view v-else-if="goodsList.length === 0" class="gd-empty">无匹配药品</view>
-                <view v-else class="gd-item" v-for="(g, i) in goodsList" :key="i" @click="addRxItem(g)">
-                  <text class="gd-name">{{ g['名称'] }}</text>
-                  <text class="gd-spec">{{ g['规格'] }} · {{ g['单位'] }} · {{ g['成分类别'] }} · {{ g['助记码'] }}</text>
+            <view class="rx-card-title rx-goods-head">
+              <text class="rx-goods-title">药品信息</text>
+              <view class="rx-goods-tools">
+                <view class="rx-goods-search">
+                  <input class="rx-input" v-model="goodsKw" placeholder="请输入条码/名称/助记码"
+                         @focus="onGoodsFocus" @input="onGoodsInput" @blur="onGoodsBlur" confirm-type="search" />
+                  <view class="goods-dropdown" v-if="goodsDropShow">
+                    <view v-if="goodsLoading" class="gd-empty">加载中…</view>
+                    <view v-else-if="goodsList.length === 0" class="gd-empty">无匹配药品</view>
+                    <view v-else class="gd-item" v-for="(g, i) in goodsList" :key="i" @click="addRxItem(g)">
+                      <text class="gd-name">{{ g['名称'] }}</text>
+                      <text class="gd-spec">{{ g['规格'] }} · {{ g['单位'] }} · {{ g['成分类别'] }} · {{ g['助记码'] }}</text>
+                    </view>
+                    <view class="gd-pager">
+                      <text class="gd-btn" :class="{ disabled: goodsPage <= 1 }" @click="goodsGo(goodsPage - 1)">上一页</text>
+                      <text class="gd-info">第 {{ goodsPage }}/{{ goodsPages }} 页 · 共 {{ goodsTotal }} 条</text>
+                      <text class="gd-btn" :class="{ disabled: goodsPage >= goodsPages }" @click="goodsGo(goodsPage + 1)">下一页</text>
+                    </view>
+                  </view>
                 </view>
-                <view class="gd-pager">
-                  <text class="gd-btn" :class="{ disabled: goodsPage <= 1 }" @click="goodsGo(goodsPage - 1)">上一页</text>
-                  <text class="gd-info">第 {{ goodsPage }}/{{ goodsPages }} 页 · 共 {{ goodsTotal }} 条</text>
-                  <text class="gd-btn" :class="{ disabled: goodsPage >= goodsPages }" @click="goodsGo(goodsPage + 1)">下一页</text>
-                </view>
+                <text class="rx-common-btn" @click="openCommonGoods">常用选择</text>
               </view>
             </view>
-            <view v-if="rxItems.length === 0" class="rx-empty">暂无药品，请在上方输入条码/名称/助记码选择</view>
+            <view v-if="rxItems.length === 0" class="rx-empty">暂无药品，请在上方输入条码/名称/助记码选择，或点击"常用选择"</view>
             <view v-else class="rx-item" v-for="(it, idx) in rxItems" :key="idx">
               <view class="ri-line">
                 <text class="ri-idx">{{ idx + 1 }}、</text>
@@ -285,6 +290,36 @@
           </view>
         </view>
 
+        <!-- 常用药品选择弹层（历史处方高频） -->
+        <view class="goods-mask" v-if="commonPanel" @click="closeCommonGoods">
+          <view class="goods-panel common-panel" @click.stop>
+            <view class="gp-head">
+              <text class="gp-title">常用药品（历史处方高频）</text>
+              <text class="gp-close" @click="closeCommonGoods">关闭</text>
+            </view>
+            <view class="gp-search">
+              <input class="gp-input" v-model="commonKw" placeholder="输入名称/助记码筛选" @input="onCommonInput" confirm-type="search" />
+              <view class="gp-search-btn" @click="searchCommon(1)">查询</view>
+            </view>
+            <scroll-view class="gp-list" scroll-y>
+              <view v-if="commonLoading" class="gp-empty">加载中…</view>
+              <view v-else-if="commonList.length === 0" class="gp-empty">暂无常用药品</view>
+              <view class="gp-item" v-for="(g, i) in commonList" :key="i" @click="pickCommon(i)">
+                <view class="gp-item-l">
+                  <text class="gp-name">{{ g['名称'] }}</text>
+                  <text class="gp-spec">{{ g['规格'] }} · {{ g['单位'] }} · {{ g['成分类别'] }}</text>
+                </view>
+                <text class="gp-add">选择</text>
+              </view>
+            </scroll-view>
+            <view class="gd-pager">
+              <text class="gd-btn" :class="{ disabled: commonPage <= 1 }" @click="commonGo(commonPage - 1)">上一页</text>
+              <text class="gd-info">第 {{ commonPage }}/{{ commonPages }} 页 · 共 {{ commonTotal }} 条</text>
+              <text class="gd-btn" :class="{ disabled: commonPage >= commonPages }" @click="commonGo(commonPage + 1)">下一页</text>
+            </view>
+          </view>
+        </view>
+
         <view class="page-foot">© 2026 知生堂 · 处方审核与数据分析平台</view>
       </scroll-view>
     </view>
@@ -294,7 +329,7 @@
 
 <script>
 import LoginView from '@/components/login-view.vue'
-import { getNums, getChart, getExpire, getRxGoods, getRxOpts, saveRx, getDict, getMember } from '@/common/api'
+import { getNums, getChart, getExpire, getRxGoods, getRxOpts, getCommonGoods, saveRx, getDict, getMember } from '@/common/api'
 import { getUser, getToken, clearAuth } from '@/common/auth'
 
 /** 回填取值：null/undefined 归一为空串 */
@@ -343,6 +378,15 @@ export default {
       goodsTimer: null,
       goodsCloseTimer: null,
       goodsFocused: false,
+      // 常用药品弹层（历史处方高频）
+      commonPanel: false,
+      commonKw: '',
+      commonList: [],
+      commonLoading: false,
+      commonPage: 1,
+      commonSize: 20,
+      commonTotal: 0,
+      commonTimer: null,
       // 药品明细下拉选项：由后端 /opts 从 b_rxgoodsv 真实取值动态加载，不写死
       unitOpts: [],
       wayOpts: [],
@@ -366,6 +410,7 @@ export default {
   },
   computed: {
     goodsPages() { return Math.max(1, Math.ceil(this.goodsTotal / this.goodsSize)) },
+    commonPages() { return Math.max(1, Math.ceil(this.commonTotal / this.commonSize)) },
     todayText() {
       const d = new Date()
       const week = ['日', '一', '二', '三', '四', '五', '六'][d.getDay()]
@@ -640,8 +685,8 @@ export default {
       }).catch((err) => this.handleAuthError(err))
     },
     firstOpt(arr, fallback) { return (arr && arr.length) ? arr[0] : (fallback || '') },
-    /** 选中一个药品加入处方明细 */
-    addRxItem(g) {
+    /** 将药品对象加入处方明细（查询下拉与常用弹层共用） */
+    addGoodsObj(g) {
       this.rxItems.push({
         名称: g['名称'] || '', 规格: g['规格'] || '', 数量: 1,
         单位: g['单位'] || this.firstOpt(this.unitOpts, '盒'),
@@ -650,9 +695,41 @@ export default {
         给药途径: g['给药途径'] || this.firstOpt(this.routeOpts, '口服'),
         用药天数: 2, 备注: '', 系统码: g['系统码'] || ''
       })
+    },
+    /** 选中一个药品加入处方明细 */
+    addRxItem(g) {
+      this.addGoodsObj(g)
       this.goodsFocused = false; this.cancelGoodsClose()
       this.goodsDropShow = false
       this.goodsKw = ''
+    },
+    /* ===== 常用药品弹层（历史处方高频） ===== */
+    openCommonGoods() {
+      this.commonPanel = true
+      this.commonKw = ''
+      this.searchCommon(1)
+    },
+    closeCommonGoods() { this.commonPanel = false },
+    onCommonInput() {
+      if (this.commonTimer) clearTimeout(this.commonTimer)
+      this.commonTimer = setTimeout(() => this.searchCommon(1), 300)
+    },
+    searchCommon(page) {
+      this.commonPage = page
+      this.commonLoading = true
+      getCommonGoods({ keyword: (this.commonKw || '').trim(), page: this.commonPage, size: this.commonSize }).then((res) => {
+        const d = res.data || {}
+        this.commonList = d.list || []
+        this.commonTotal = Number(d.total) || 0
+        this.commonLoading = false
+      }).catch((err) => { this.commonLoading = false; this.handleAuthError(err) })
+    },
+    commonGo(p) { if (p < 1 || p > this.commonPages) return; this.searchCommon(p) },
+    pickCommon(i) {
+      const g = this.commonList[i]
+      if (!g) return
+      this.addGoodsObj(g)
+      this.closeCommonGoods()
     },
     /** 移除药品明细 */
     removeRxItem(idx) { this.rxItems.splice(idx, 1) },
@@ -983,7 +1060,15 @@ export default {
 }
 .rx-empty { font-size: 26rpx; color: #a89f8c; padding: 24rpx 0; text-align: center; }
 /* 药品查询框 + 下拉（与姓名一致风格） */
-.rx-goods-search { position: relative; margin-bottom: 24rpx; }
+.rx-goods-head { gap: 24rpx; }
+.rx-goods-title { flex: none; }
+.rx-goods-tools { display: flex; align-items: center; gap: 16rpx; flex: none; }
+.rx-goods-search { position: relative; }
+.rx-goods-search .rx-input { flex: none; width: 520rpx; }
+.rx-common-btn {
+  font-size: 26rpx; color: #fff; background: #c8873a;
+  padding: 14rpx 28rpx; border-radius: 8rpx; white-space: nowrap;
+}
 .goods-dropdown { position: absolute; top: 68rpx; left: 0; right: 0; z-index: 35; max-height: 640rpx; overflow-y: auto; background: #fff; border: 1rpx solid #d8cfb6; border-radius: 8rpx; box-shadow: 0 12rpx 36rpx rgba(48,122,83,.16); }
 .gd-item { display: flex; flex-direction: column; gap: 6rpx; padding: 16rpx 20rpx; border-bottom: 1rpx solid #f0ebdd; }
 .gd-item:active { background: #f7f3e9; }
