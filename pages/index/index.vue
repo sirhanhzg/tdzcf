@@ -136,7 +136,6 @@
         <view class="rx-apply" v-else-if="currentView === 'rxApply'">
           <view class="rx-head">
             <text class="rx-title">处方申请</text>
-            <text class="rx-sub">填写患者信息与药品，提交后进入药师审核</text>
           </view>
 
           <!-- 药品类型 -->
@@ -158,11 +157,20 @@
               </view>
             </view>
             <view class="rx-grid">
-              <!-- 姓名：可输入，也可点放大镜查询 -->
-              <view class="rx-field">
+              <!-- 姓名：输入即自动下拉匹配患者，选中回填；也可手动输入新姓名 -->
+              <view class="rx-field name-field-wrap">
                 <text class="rx-label req">姓名</text>
-                <input class="rx-input" v-model="rxForm.name" placeholder="请输入内容" />
-                <text class="rx-icon-btn" @click="openMember">⌕</text>
+                <view class="name-input-wrap">
+                  <input class="rx-input" v-model="rxForm.name" @input="onNameInput" @blur="onNameBlur" placeholder="请输入或搜索姓名" />
+                  <view class="name-dropdown" v-if="nameDropShow">
+                    <view v-if="nameLoading" class="nd-item nd-empty">加载中…</view>
+                    <view v-else-if="nameList.length === 0" class="nd-item nd-empty">无匹配患者，可直接手动输入</view>
+                    <view v-else class="nd-item" v-for="(m, i) in nameList" :key="i" @click="pickMember(m)">
+                      <text class="nd-name">{{ m.name }} · {{ m.sex === 0 ? '女' : '男' }}</text>
+                      <text class="nd-spec">{{ m.tell || m.idno || '无联系方式' }} · {{ m.source === 'member' ? '会员' : '历史处方' }}</text>
+                    </view>
+                  </view>
+                </view>
               </view>
               <view class="rx-field"><text class="rx-label req">性别</text>
                 <view class="rx-row inline">
@@ -194,7 +202,6 @@
               <view class="rx-field"><text class="rx-label">主诉</text><input class="rx-input" v-model="rxForm.memo" placeholder="请输入主诉" /><text class="rx-icon-btn" @click="openDict('主诉')">▤</text></view>
               <!-- 过敏史：可填可选，默认无过敏史，点图标打开系统分类标签 -->
               <view class="rx-field"><text class="rx-label req">过敏史</text><input class="rx-input" v-model="rxForm.allergy" placeholder="请输入过敏史" /><text class="rx-icon-btn" @click="openDict('过敏史')">▤</text></view>
-              <view class="rx-field"><text class="rx-label">诊断</text><input class="rx-input" v-model="rxForm.diag" placeholder="请输入诊断" /></view>
             </view>
           </view>
 
@@ -350,6 +357,11 @@ export default {
       memberKeyword: '',
       memberList: [],
       memberLoading: false,
+      // 姓名输入自动下拉
+      nameDropShow: false,
+      nameList: [],
+      nameLoading: false,
+      nameTimer: null,
       // 系统分类标签弹层（主诉 / 过敏史）
       dictPanel: false,
       dictCategory: '主诉',
@@ -489,22 +501,32 @@ export default {
       this.rxForm.guardianph = ''
       this.rxForm.tell = ''
     },
-    /** 打开患者查询弹层 */
-    openMember() {
-      this.memberPanel = true
-      this.memberKeyword = this.rxForm.name || ''
-      this.memberList = []
-      if (this.memberKeyword) this.searchMember()
+    /** 姓名输入：防抖查询匹配患者，弹出下拉列表 */
+    onNameInput(e) {
+      const kw = (e && e.detail && e.detail.value !== undefined) ? e.detail.value : this.rxForm.name
+      this.rxForm.name = kw
+      if (this.nameTimer) clearTimeout(this.nameTimer)
+      const val = sVal(kw).trim()
+      if (!val) {
+        this.nameDropShow = false
+        this.nameList = []
+        return
+      }
+      this.nameTimer = setTimeout(() => {
+        this.nameLoading = true
+        this.nameDropShow = true
+        getMember({ keyword: val }).then((res) => {
+          this.nameList = res.data || []
+          this.nameLoading = false
+        }).catch((err) => { this.nameLoading = false; this.handleAuthError(err) })
+      }, 300)
     },
-    closeMember() { this.memberPanel = false },
-    searchMember() {
-      this.memberLoading = true
-      getMember({ keyword: this.memberKeyword }).then((res) => {
-        this.memberList = res.data || []
-        this.memberLoading = false
-      }).catch((err) => { this.memberLoading = false; this.handleAuthError(err) })
+    /** 姓名输入框失焦：延迟关闭下拉，留出点击时间 */
+    onNameBlur() {
+      if (this.nameTimer) clearTimeout(this.nameTimer)
+      setTimeout(() => { this.nameDropShow = false }, 200)
     },
-    /** 选中患者记录回填表单（含 6 岁分段） */
+    /** 选中下拉中的患者记录回填表单（含 6 岁分段） */
     pickMember(m) {
       const f = this.rxForm
       f.name = m.name || ''
@@ -520,8 +542,8 @@ export default {
       f.tell = sVal(m.tell)
       f.memo = sVal(m.memo)
       f.allergy = sVal(m.allergy) || '无过敏史'
-      f.diag = sVal(m.diag)
       if (m.six === 0 || m.six === 1) f.six = Number(m.six)
+      this.nameDropShow = false
       this.memberPanel = false
       uni.showToast({ icon: 'none', title: '已回填：' + f.name })
     },
@@ -605,7 +627,8 @@ export default {
       this.rxForm.name = ''; this.rxForm.oldyear = ''; this.rxForm.oldmth = ''; this.rxForm.wht = ''
       this.rxForm.guardian = ''; this.rxForm.guardianidno = ''; this.rxForm.guardianph = ''
       this.rxForm.tell = ''; this.rxForm.idno = ''; this.rxForm.addr = ''
-      this.rxForm.allergy = '无过敏史'; this.rxForm.diag = ''; this.rxForm.memo = ''
+      this.rxForm.allergy = '无过敏史'; this.rxForm.memo = ''
+      this.nameDropShow = false; this.nameList = []
     },
     loadChart() {
       getChart(this.days).then((res) => { this.chartData = res.data || [] }).catch((err) => this.handleAuthError(err))
@@ -861,6 +884,24 @@ export default {
   font-size: 34rpx; color: #307a53; border: 2rpx solid #e4ddca;
   border-left: none; border-radius: 0 8rpx 8rpx 0; background: #f7f3e9; flex-shrink: 0;
 }
+/* 姓名输入自动下拉 */
+.rx-field.name-field-wrap { position: relative; }
+.name-input-wrap { position: relative; flex: 1; }
+.name-dropdown {
+  position: absolute; top: 80rpx; left: 0; right: 0; z-index: 30;
+  max-height: 480rpx; overflow-y: auto; background: #fff;
+  border: 2rpx solid #d8cfb6; border-radius: 8rpx;
+  box-shadow: 0 8rpx 24rpx rgba(48,122,83,.16);
+}
+.nd-item {
+  display: flex; flex-direction: column; gap: 6rpx;
+  padding: 18rpx 20rpx; border-bottom: 2rpx solid #f0ebdd;
+}
+.nd-item:last-child { border-bottom: none; }
+.nd-item:active { background: #f7f3e9; }
+.nd-name { font-size: 28rpx; color: #3a352c; font-weight: 600; }
+.nd-spec { font-size: 24rpx; color: #8a8270; }
+.nd-empty { color: #9a917e; font-size: 26rpx; text-align: center; display: block; }
 .rx-age-switch { display: flex; gap: 16rpx; }
 .rx-radio.dot { display: flex; align-items: center; gap: 8rpx; }
 .rx-dot {

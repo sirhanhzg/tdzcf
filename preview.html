@@ -161,6 +161,15 @@
   .rx-input.mini { flex:none; width:56px; text-align:center; padding:0 4px; }
   .rx-unit { font-size:12px; color:#7d7563; margin:0 6px 0 4px; }
   .rx-icon-btn { width:32px; height:34px; line-height:34px; text-align:center; font-size:17px; color:#307a53; border:1px solid #e4ddca; border-left:none; border-radius:0 4px 4px 0; background:#f7f3e9; cursor:pointer; flex-shrink:0; }
+  .rx-field.name-field-wrap { position:relative; }
+  .name-input-wrap { position:relative; flex:1; }
+  .name-dropdown { position:absolute; top:38px; left:0; right:0; z-index:30; max-height:240px; overflow-y:auto; background:#fff; border:1px solid #d8cfb6; border-radius:4px; box-shadow:0 6px 18px rgba(48,122,83,.16); }
+  .nd-item { display:flex; flex-direction:column; gap:3px; padding:9px 10px; border-bottom:1px solid #f0ebdd; cursor:pointer; }
+  .nd-item:hover { background:#f7f3e9; }
+  .nd-item:last-child { border-bottom:none; }
+  .nd-name { font-size:13px; color:#3a352c; font-weight:600; }
+  .nd-spec { font-size:11px; color:#8a8270; }
+  .nd-empty { color:#9a917e; font-size:12px; text-align:center; }
   .rx-age-switch { display:flex; gap:8px; }
   .rx-radio.dot { display:flex; align-items:center; gap:5px; }
   .rx-dot { width:12px; height:12px; border:1px solid #b9ad8f; border-radius:50%; display:inline-block; background:#fff; }
@@ -326,7 +335,7 @@
 
       <!-- 处方申请视图 -->
       <div class="rx-apply" id="rxApplyView" style="display:none">
-        <div class="rx-head"><h2 class="rx-title">处方申请</h2><p class="rx-sub">填写患者信息与药品，提交后进入药师审核</p></div>
+        <div class="rx-head"><h2 class="rx-title">处方申请</h2></div>
 
         <div class="rx-card">
           <div class="rx-card-title">药品类型</div>
@@ -345,7 +354,12 @@
             </span>
           </div>
           <div class="rx-grid">
-            <div class="rx-field"><span class="rx-label req">姓名</span><input class="rx-input" id="rxName" placeholder="请输入内容"><span class="rx-icon-btn" onclick="openMember()">⌕</span></div>
+            <div class="rx-field name-field-wrap"><span class="rx-label req">姓名</span>
+              <div class="name-input-wrap">
+                <input class="rx-input" id="rxName" placeholder="请输入或搜索姓名" oninput="onNameInput()" onblur="onNameBlur()" autocomplete="off">
+                <div class="name-dropdown" id="nameDropdown" style="display:none"></div>
+              </div>
+            </div>
             <div class="rx-field"><span class="rx-label req">性别</span>
               <div class="rx-row inline">
                 <div class="rx-radio sm dot on" data-sex="1" onclick="setSex(1,this)"><i class="rx-dot on"></i>男</div>
@@ -366,7 +380,6 @@
             <div class="rx-field"><span class="rx-label">地址</span><input class="rx-input" id="rxAddr" placeholder="请输入地址"></div>
             <div class="rx-field"><span class="rx-label">主诉</span><input class="rx-input" id="rxMemo" placeholder="请输入主诉"><span class="rx-icon-btn" onclick="openDict('主诉')">▤</span></div>
             <div class="rx-field"><span class="rx-label req">过敏史</span><input class="rx-input" id="rxAllergy" value="无过敏史" placeholder="请输入过敏史"><span class="rx-icon-btn" onclick="openDict('过敏史')">▤</span></div>
-            <div class="rx-field"><span class="rx-label">诊断</span><input class="rx-input" id="rxDiag" placeholder="请输入诊断"></div>
           </div>
         </div>
 
@@ -388,18 +401,6 @@
             <div class="gp-search-btn" onclick="searchGoods()">查询</div>
           </div>
           <div class="gp-list" id="gpList"></div>
-        </div>
-      </div>
-
-      <!-- 患者查询弹层 -->
-      <div class="goods-mask" id="memberMask" style="display:none" onclick="closeMember()">
-        <div class="goods-panel" onclick="event.stopPropagation()">
-          <div class="gp-head"><span class="gp-title">查询患者</span><span class="gp-close" onclick="closeMember()">关闭</span></div>
-          <div class="gp-search">
-            <input class="gp-input" id="memberKeyword" placeholder="输入姓名/手机号/证件号搜索" onkeydown="if(event.key==='Enter')searchMember()">
-            <div class="gp-search-btn" onclick="searchMember()">查询</div>
-          </div>
-          <div class="gp-list" id="memberList"></div>
         </div>
       </div>
 
@@ -620,27 +621,33 @@ function setSix(v){
   ['rxAge','rxAgeY','rxAgeM','rxWht','rxGuardian','rxGuardianIdno','rxGuardianPh','rxTel'].forEach(id=>{const e=document.getElementById(id); if(e)e.value='';});
 }
 
-/* 患者查询 */
-function openMember(){ const mask=document.getElementById('memberMask'); mask.style.display='flex'; document.getElementById('memberKeyword').value=document.getElementById('rxName').value.trim(); document.getElementById('memberList').innerHTML=''; if(document.getElementById('memberKeyword').value) searchMember(); }
-function closeMember(){ document.getElementById('memberMask').style.display='none'; }
-async function searchMember(){
-  const list=document.getElementById('memberList'); list.innerHTML='<div class="gp-empty">加载中…</div>';
-  const kw=document.getElementById('memberKeyword').value.trim();
+/* 患者查询：姓名输入自动下拉匹配 */
+let nameTimer=null;
+function val(v){ return v===null||v===undefined?'':String(v); }
+function onNameInput(){
+  const kw=document.getElementById('rxName').value.trim();
+  if(nameTimer) clearTimeout(nameTimer);
+  if(!kw){ document.getElementById('nameDropdown').style.display='none'; return; }
+  nameTimer=setTimeout(()=>searchName(kw),300);
+}
+function onNameBlur(){ if(nameTimer) clearTimeout(nameTimer); setTimeout(()=>{document.getElementById('nameDropdown').style.display='none';},200); }
+async function searchName(kw){
+  const box=document.getElementById('nameDropdown');
+  box.innerHTML='<div class="nd-item nd-empty">加载中…</div>'; box.style.display='block';
   try{
     const r=await api('/member',{keyword:kw}); const arr=r.data||[];
-    if(!arr.length){ list.innerHTML='<div class="gp-empty">暂无记录，可直接手动填写姓名</div>'; return; }
+    if(!arr.length){ box.innerHTML='<div class="nd-item nd-empty">无匹配患者，可直接手动输入</div>'; return; }
     window._MEMBERS=arr;
-    list.innerHTML=arr.map((m,i)=>`<div class="gp-item" onclick="pickMember(${i})">
-      <div class="gp-item-l"><span class="gp-name">${m.name||''} · ${m.sex===0?'女':'男'}</span><span class="gp-spec">${m.tell||m.idno||'无联系方式'} · ${m.source==='member'?'会员':'历史处方'}</span></div>
-      <span class="gp-add">选中</span></div>`).join('');
-  }catch(e){ list.innerHTML='<div class="gp-empty">加载失败</div>'; }
+    box.innerHTML=arr.map((m,i)=>`<div class="nd-item" onclick="pickMember(${i})">
+      <span class="nd-name">${m.name||''} · ${m.sex===0?'女':'男'}</span>
+      <span class="nd-spec">${m.tell||m.idno||'无联系方式'} · ${m.source==='member'?'会员':'历史处方'}</span></div>`).join('');
+  }catch(e){ box.innerHTML='<div class="nd-item nd-empty">查询失败</div>'; }
 }
-function val(v){ return v===null||v===undefined?'':String(v); }
 function pickMember(i){
   const m=(window._MEMBERS||[])[i]; if(!m) return;
   const set=(id,v)=>{const e=document.getElementById(id); if(e)e.value=val(v);};
   set('rxName',m.name); set('rxIdno',m.idno); set('rxAddr',m.addr); set('rxTel',m.tell);
-  set('rxMemo',m.memo); set('rxDiag',m.diag); set('rxWht',m.wht);
+  set('rxMemo',m.memo); set('rxWht',m.wht);
   set('rxGuardian',m.guardian); set('rxGuardianIdno',m.guardianidno); set('rxGuardianPh',m.guardianph);
   if(m.six===0||m.six===1) setSix(Number(m.six));
   set('rxAge',m.oldyear); set('rxAgeY',m.oldyear); set('rxAgeM',m.oldmth);
@@ -648,7 +655,7 @@ function pickMember(i){
   const female=(m.sex===0||m.sex==='女');
   document.querySelectorAll('[data-sex]').forEach(el=>{ const on=Number(el.getAttribute('data-sex'))===(female?0:1); el.classList.toggle('on',on); const d=el.querySelector('.rx-dot'); if(d)d.classList.toggle('on',on); });
   SEX=female?0:1;
-  closeMember();
+  document.getElementById('nameDropdown').style.display='none';
 }
 
 /* 系统分类标签弹层 */
@@ -713,8 +720,7 @@ async function submitRx(){
     guardianidno:SIX===0?v('rxGuardianIdno'):'', guardianph:SIX===0?v('rxGuardianPh'):'',
     addr:v('rxAddr'), tell:SIX===1?v('rxTel'):'',
     allergy:v('rxAllergy')||'无过敏史',
-    total:'', memo:v('rxMemo'), imgurl:'', askway:0, fvisit:1,
-    diag:v('rxDiag') };
+    total:'', memo:v('rxMemo'), imgurl:'', askway:0, fvisit:1 };
   const btn=document.getElementById('rxSubmit'); btn.textContent='提交中…';
   try{
     const r=await api('/save',{bill,items:RX_ITEMS});
