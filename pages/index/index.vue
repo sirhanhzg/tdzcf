@@ -955,12 +955,12 @@ export default {
 .gp-add { font-size: 26rpx; color: #307a53; }
 
 /* 系统分类标签弹层 */
-.dict-panel { height: auto; max-height: 84vh; }
-.goods-panel.dict-panel { width: 96%; max-width: 1650rpx; }
+.dict-panel { height: auto; max-height: none; }
+.goods-panel.dict-panel { width: 98%; max-width: 2200rpx; height: auto; max-height: none; }
 .dict-selected { display: flex; align-items: center; padding: 12rpx 0 24rpx; border-bottom: 1rpx solid #eee6d4; }
 .dict-sel-label { font-size: 26rpx; color: #7d7563; margin-right: 20rpx; }
 .dict-sel-value { font-size: 26rpx; color: #307a53; background: #eef4f0; padding: 8rpx 24rpx; border-radius: 6rpx; }
-.dict-group { padding: 24rpx 0; flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.dict-group { padding: 24rpx 0; }
 .dict-group-title { font-size: 28rpx; font-weight: 600; color: #4a463e; }
 .dict-tags { display: flex; flex-wrap: wrap; gap: 14rpx; margin-top: 20rpx; }
 .dict-tag {
