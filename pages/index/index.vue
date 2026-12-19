@@ -955,7 +955,7 @@ export default {
 .gp-add { font-size: 26rpx; color: #307a53; }
 
 /* 系统分类标签弹层 */
-.dict-panel { height: auto; max-height: 84vh; }
+.dict-panel { width: 96%; max-width: 1430rpx; height: auto; max-height: 84vh; }
 .dict-selected { display: flex; align-items: center; padding: 12rpx 0 24rpx; border-bottom: 1rpx solid #eee6d4; }
 .dict-sel-label { font-size: 26rpx; color: #7d7563; margin-right: 20rpx; }
 .dict-sel-value { font-size: 26rpx; color: #307a53; background: #eef4f0; padding: 8rpx 24rpx; border-radius: 6rpx; }
