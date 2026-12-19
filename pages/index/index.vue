@@ -161,7 +161,7 @@
               <view class="rx-field name-field-wrap">
                 <text class="rx-label req">姓名</text>
                 <view class="name-input-wrap">
-                  <input class="rx-input" v-model="rxForm.name" @focus="onNameFocus" @input="onNameInput" @blur="onNameBlur" placeholder="请输入或搜索姓名" />
+                  <input class="rx-input" v-model="rxForm.name" @focus="onNameFocus" @input="onNameInput" @blur="onNameBlur" placeholder="请输入手机号/姓名/助记码" />
                   <view class="name-dropdown" v-if="nameDropShow">
                     <view v-if="nameLoading" class="nd-item nd-empty">加载中…</view>
                     <view v-else-if="nameList.length === 0" class="nd-item nd-empty">无匹配患者，可直接手动输入</view>
