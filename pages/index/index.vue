@@ -960,7 +960,7 @@ export default {
 .dict-selected { display: flex; align-items: center; padding: 12rpx 0 24rpx; border-bottom: 1rpx solid #eee6d4; }
 .dict-sel-label { font-size: 26rpx; color: #7d7563; margin-right: 20rpx; }
 .dict-sel-value { font-size: 26rpx; color: #307a53; background: #eef4f0; padding: 8rpx 24rpx; border-radius: 6rpx; }
-.dict-group { padding: 24rpx 0; }
+.dict-group { padding: 24rpx 0; flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 .dict-group-title { font-size: 28rpx; font-weight: 600; color: #4a463e; }
 .dict-tags { display: flex; flex-wrap: wrap; gap: 14rpx; margin-top: 20rpx; }
 .dict-tag {
@@ -968,7 +968,7 @@ export default {
   padding: 10rpx 22rpx; border-radius: 8rpx;
 }
 .dict-tag.on { background: #307a53; color: #fff; }
-.dict-foot { display: flex; justify-content: center; gap: 30rpx; padding-top: 20rpx; border-top: 1rpx solid #eee6d4; }
+.dict-foot { display: flex; justify-content: center; gap: 30rpx; padding-top: 20rpx; border-top: 1rpx solid #eee6d4; flex: 0 0 auto; }
 .dict-cancel { font-size: 26rpx; color: #7d7563; background: #f0eadb; padding: 16rpx 60rpx; border-radius: 8rpx; }
 .dict-ok { font-size: 26rpx; color: #fff; background: #e07a3f; padding: 16rpx 60rpx; border-radius: 8rpx; }
 
