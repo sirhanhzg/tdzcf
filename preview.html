@@ -648,7 +648,17 @@ function goWorkbench(el){
 let RX_ITEMS = [];
 let PRE_TYPE = 1, SEX = 1, SIX = 1;   // SIX: 1=6岁及以上(默认) 0=6岁以下
 let DICT_CATEGORY='主诉', DICT_PICKED=[], DICT_LIST=[], DICT_MAX=5;
-function setPreType(v,el){ PRE_TYPE=v; el.parentNode.querySelectorAll('.rx-radio').forEach(r=>r.classList.remove('on')); el.classList.add('on'); }
+function setPreType(v,el){
+  if(PRE_TYPE===v) return;
+  PRE_TYPE=v; el.parentNode.querySelectorAll('.rx-radio').forEach(r=>r.classList.remove('on')); el.classList.add('on');
+  // 药品类型切换：清空关键词、重置列表，按新类型刷新查询下拉与常用弹层
+  document.getElementById('rxGoodsKw').value='';
+  goodsTotal=0; goodsPage=1;
+  const dd=document.getElementById('goodsDropdown');
+  if(dd && dd.style.display==='block') searchGoods(1);
+  const cm=document.getElementById('commonMask');
+  if(cm && cm.style.display==='flex'){ document.getElementById('commonKw').value=''; searchCommon(1); }
+}
 function setSex(v,el){ SEX=v; el.parentNode.querySelectorAll('.rx-radio').forEach(r=>{ r.classList.remove('on'); const d=r.querySelector('.rx-dot'); if(d)d.classList.remove('on'); }); el.classList.add('on'); const d=el.querySelector('.rx-dot'); if(d)d.classList.add('on'); }
 function setSix(v){
   if(SIX===v) return; SIX=v;
@@ -795,7 +805,7 @@ async function searchGoods(page){
   list.innerHTML='<div class="gd-empty">加载中…</div>';
   document.getElementById('goodsDropdown').style.display='block';
   try{
-    const r=await api('/goods',{keyword:goodsKw,page:goodsPage,size:goodsSize});
+    const r=await api('/goods',{keyword:goodsKw,page:goodsPage,size:goodsSize,preType:PRE_TYPE});
     if(!goodsFocused) return;
     const d=r.data||{}, arr=d.list||[];
     goodsTotal=Number(d.total)||0;
@@ -845,7 +855,7 @@ async function searchCommon(page){
   const list=document.getElementById('commonList');
   list.innerHTML='<div class="gp-empty">加载中…</div>';
   try{
-    const r=await api('/commongoods',{keyword:document.getElementById('commonKw').value.trim(),page:commonPage,size:commonSize});
+    const r=await api('/commongoods',{keyword:document.getElementById('commonKw').value.trim(),page:commonPage,size:commonSize,preType:PRE_TYPE});
     const d=r.data||{}, arr=d.list||[];
     commonTotal=Number(d.total)||0;
     window._COMMON_GOODS=arr;

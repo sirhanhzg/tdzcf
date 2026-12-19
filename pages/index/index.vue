@@ -142,8 +142,8 @@
           <view class="rx-card">
             <view class="rx-card-title">药品类型</view>
             <view class="rx-row">
-              <view class="rx-radio" :class="{ on: rxForm.preType === 1 }" @click="rxForm.preType = 1">西/中成药</view>
-              <view class="rx-radio" :class="{ on: rxForm.preType === 2 }" @click="rxForm.preType = 2">中药</view>
+              <view class="rx-radio" :class="{ on: rxForm.preType === 1 }" @click="setPreType(1)">西/中成药</view>
+              <view class="rx-radio" :class="{ on: rxForm.preType === 2 }" @click="setPreType(2)">中药</view>
             </view>
           </view>
 
@@ -661,11 +661,20 @@ export default {
       this.goodsTimer = setTimeout(() => this.searchGoods(1), 300)
     },
     onGoodsBlur() { this.goodsFocused = false; if (this.goodsTimer) clearTimeout(this.goodsTimer); this.scheduleGoodsClose() },
+    /** 切换药品类型：清空关键词并重置列表，按新类型(西中成药/中药)刷新查询下拉与常用弹层 */
+    setPreType(pt) {
+      if (this.rxForm.preType === pt) return
+      this.rxForm.preType = pt
+      this.goodsKw = ''
+      this.goodsList = []; this.goodsTotal = 0; this.goodsPage = 1
+      if (this.goodsDropShow) this.searchGoods(1)
+      if (this.commonPanel) { this.commonKw = ''; this.searchCommon(1) }
+    },
     searchGoods(page) {
       this.goodsPage = page
       this.goodsLoading = true
       this.goodsDropShow = true
-      getRxGoods({ keyword: (this.goodsKw || '').trim(), page: page, size: this.goodsSize }).then((res) => {
+      getRxGoods({ keyword: (this.goodsKw || '').trim(), page: page, size: this.goodsSize, preType: this.rxForm.preType }).then((res) => {
         if (!this.goodsFocused) return
         const d = res.data || {}
         this.goodsList = d.list || []
@@ -717,7 +726,7 @@ export default {
     searchCommon(page) {
       this.commonPage = page
       this.commonLoading = true
-      getCommonGoods({ keyword: (this.commonKw || '').trim(), page: this.commonPage, size: this.commonSize }).then((res) => {
+      getCommonGoods({ keyword: (this.commonKw || '').trim(), page: this.commonPage, size: this.commonSize, preType: this.rxForm.preType }).then((res) => {
         const d = res.data || {}
         this.commonList = d.list || []
         this.commonTotal = Number(d.total) || 0
