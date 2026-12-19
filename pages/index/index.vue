@@ -859,8 +859,8 @@ export default {
 .rx-radio.on { background: #307a53; color: #fff; border-color: #307a53; }
 .rx-radio.sm { padding: 10rpx 36rpx; }
 .rx-grid { display: flex; flex-wrap: wrap; gap: 20rpx 32rpx; }
-.rx-field { width: 46%; display: flex; align-items: center; }
-.rx-field.full { width: 96%; }
+.rx-field { width: calc((100% - 64rpx) / 3); display: flex; align-items: center; }
+.rx-field.full { width: 100%; }
 .rx-label { width: 140rpx; font-size: 26rpx; color: #4a463e; flex-shrink: 0; }
 .rx-field.child-only .rx-label { width: 180rpx; }
 .rx-label.req::before { content: '*'; color: #b04a3a; margin-right: 6rpx; }
