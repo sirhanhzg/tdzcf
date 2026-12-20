@@ -235,7 +235,7 @@
               <view class="ri-line">
                 <text class="ri-idx">{{ idx + 1 }}、</text>
                 <text class="ri-name">{{ it.名称 }}</text>
-                <text class="ri-spec">{{ it.规格 }}</text>
+                <input class="ri-spec-input" v-model="it.规格" />
                 <input class="ri-input" type="number" v-model="it.数量" />
                 <picker :range="unitOpts" :value="unitOpts.indexOf(it.单位)" @change="e=>it.单位=unitOpts[e.detail.value]">
                   <view class="ri-sel">{{ it.单位 }} ▾</view>
@@ -255,7 +255,7 @@
               </view>
               <view class="ri-memo">
                 <input type="text" v-model="it.备注" placeholder="备注" />
-                <text class="ri-trash" @click="removeRxItem(idx)">🗑</text>
+                <view class="ri-trash" @click="removeRxItem(idx)"></view>
               </view>
             </view>
           </view>
@@ -1093,17 +1093,17 @@ export default {
 .ri-line { display: flex; align-items: center; flex-wrap: wrap; gap: 12rpx; }
 .ri-idx { font-size: 26rpx; color: #7d7563; width: 44rpx; flex-shrink: 0; }
 .ri-name { font-size: 28rpx; font-weight: 600; color: #3a352c; min-width: 320rpx; max-width: 440rpx; }
-.ri-spec { font-size: 24rpx; color: #7d7563; max-width: 360rpx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ri-spec-input { width: 200rpx; height: 60rpx; padding: 0 12rpx; font-size: 24rpx; color: #3a352c; border: 1rpx solid #e4ddca; border-radius: 8rpx; background: #fff; }
 .ri-del { font-size: 24rpx; color: #b04a3a; margin-left: auto; }
 .ri-meta { font-size: 24rpx; color: #8a8272; margin-top: 12rpx; line-height: 1.5; }
 .ri-input, .ri-sel { height: 60rpx; font-size: 24rpx; color: #3a352c; border: 1rpx solid #e4ddca; border-radius: 8rpx; background: #fff; padding: 0 8rpx; }
 .ri-input { width: 104rpx; text-align: center; }
 .ri-input.days { width: 192rpx; }
-.ri-sel { width: auto; max-width: 220rpx; }
+.ri-sel { width: auto; min-width: 180rpx; max-width: 340rpx; padding: 0 20rpx; }
 .ri-unit-txt { font-size: 24rpx; color: #8a8272; }
 .ri-memo { margin-top: 16rpx; display: flex; align-items: center; gap: 16rpx; padding-left: 44rpx; }
 .ri-memo input { height: 56rpx; font-size: 24rpx; padding: 0 16rpx; border: 1rpx solid #e4ddca; border-radius: 8rpx; width: 400rpx; }
-.ri-trash { color: #b04a3a; font-size: 30rpx; }
+.ri-trash { width: 36rpx; height: 36rpx; flex-shrink: 0; background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYjA0YTNhIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTMgNmgxOE04IDZWNGg4djJtMyAwdjE0YTIgMiAwIDAgMS0yIDJIN2EyIDIgMCAwIDEtMi0yVjZtNSA0djdtNC03djciLz48L3N2Zz4="); background-repeat: no-repeat; background-position: center; background-size: contain; cursor: pointer; }
 .rx-submit-row { display: flex; justify-content: flex-end; margin-top: 12rpx; }
 .rx-submit {
   background: #307a53; color: #fff; font-size: 28rpx;

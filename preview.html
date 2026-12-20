@@ -213,17 +213,17 @@
   .ri-line { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
   .ri-idx { font-size:13px; color:#7d7563; width:22px; flex-shrink:0; }
   .ri-name { font-size:14px; font-weight:600; color:#3a352c; min-width:160px; max-width:220px; }
-  .ri-spec { font-size:12px; color:#7d7563; max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ri-spec-input { width:100px; height:30px; padding:0 6px; font-size:12px; color:#3a352c; border:1px solid #e4ddca; border-radius:4px; background:#fff; box-sizing:border-box; }
   .ri-del { font-size:12px; color:#b04a3a; margin-left:auto; cursor:pointer; }
   .ri-meta { font-size:12px; color:#8a8272; margin-top:6px; }
   .ri-input, .ri-sel { height:30px; font-size:12px; color:#3a352c; border:1px solid #e4ddca; border-radius:4px; background:#fff; padding:0 4px; }
   .ri-input { width:52px; text-align:center; }
   .ri-input.days { width:96px; }
-  .ri-sel { width:auto; max-width:110px; }
+  .ri-sel { width:auto; min-width:90px; max-width:170px; padding:0 10px; box-sizing:border-box; }
   .ri-unit-txt { font-size:12px; color:#8a8272; }
   .ri-memo { margin-top:8px; display:flex; align-items:center; gap:8px; padding-left:22px; }
   .ri-memo input { height:28px; font-size:12px; padding:0 8px; border:1px solid #e4ddca; border-radius:4px; width:200px; }
-  .ri-trash { color:#b04a3a; font-size:15px; cursor:pointer; }
+  .ri-trash { display:inline-block; width:18px; height:18px; flex-shrink:0; background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYjA0YTNhIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTMgNmgxOE04IDZWNGg4djJtMyAwdjE0YTIgMiAwIDAgMS0yIDJIN2EyIDIgMCAwIDEtMi0yVjZtNSA0djdtNC03djciLz48L3N2Zz4="); background-repeat:no-repeat; background-position:center; background-size:contain; cursor:pointer; }
   .rx-submit-row { display:flex; justify-content:flex-end; margin-top:6px; }
   .rx-submit { background:#307a53; color:#fff; font-size:14px; padding:10px 36px; border-radius:5px; cursor:pointer; }
   .goods-mask { position:fixed; inset:0; z-index:50; background:rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; }
@@ -892,7 +892,7 @@ function renderRxItems(){
     <div class="ri-line">
       <span class="ri-idx">${i+1}、</span>
       <span class="ri-name">${it.名称}</span>
-      <span class="ri-spec">${it.规格}</span>
+      <input class="ri-spec-input" value="${it.规格}" onchange="setRxField(${i},'规格',this.value)" title="规格">
       <input class="ri-input" type="number" value="${it.数量}" onchange="setRxField(${i},'数量',this.value)" title="数量">
       <select class="ri-sel" onchange="setRxField(${i},'单位',this.value)">${selOpts(RX_UNITS,it.单位)}</select>
       <select class="ri-sel" onchange="setRxField(${i},'用法',this.value)">${selOpts(RX_WAYS,it.用法)}</select>
@@ -904,7 +904,7 @@ function renderRxItems(){
     </div>
     <div class="ri-memo">
       <input type="text" value="${it.备注||''}" onchange="setRxField(${i},'备注',this.value)" placeholder="备注">
-      <span class="ri-trash" onclick="removeRxItem(${i})" title="删除">🗑</span>
+      <span class="ri-trash" onclick="removeRxItem(${i})" title="删除"></span>
     </div></div>`).join('');
 }
 async function submitRx(){
