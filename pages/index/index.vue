@@ -258,6 +258,7 @@
                 <input type="text" v-model="it.备注" placeholder="备注" />
                 <view class="ri-trash" @click="removeRxItem(idx)"></view>
               </view>
+              <view class="ri-effect" v-if="it.功效"><text class="ri-effect-label">功效：</text><text class="ri-effect-val">{{ it.功效 }}</text></view>
             </view>
           </view>
 
@@ -703,7 +704,7 @@ export default {
         用法: g['用法'] || this.firstOpt(this.wayOpts, '一日三次'), 用量: g['用量'] || 1,
         剂量单位: g['剂量单位'] || this.firstOpt(this.doseOpts, '片'),
         给药途径: g['给药途径'] || this.firstOpt(this.routeOpts, '口服'),
-        用药天数: 2, 备注: '', 系统码: g['系统码'] || ''
+        用药天数: 2, 备注: '', 系统码: g['系统码'] || '', 功效: g['功效'] || ''
       })
     },
     /** 选中一个药品加入处方明细 */
@@ -1107,6 +1108,9 @@ export default {
 .ri-unit-txt { font-size: 24rpx; color: #8a8272; }
 .ri-memo { margin-top: 16rpx; display: flex; align-items: center; gap: 16rpx; padding-left: 44rpx; }
 .ri-memo input { height: 56rpx; font-size: 24rpx; padding: 0 16rpx; border: 1rpx solid #e4ddca; border-radius: 8rpx; width: 400rpx; }
+.ri-effect { margin-top: 10rpx; padding-left: 44rpx; display: flex; align-items: flex-start; font-size: 24rpx; line-height: 1.5; }
+.ri-effect-label { color: #8a8272; flex-shrink: 0; }
+.ri-effect-val { color: #6b6352; }
 .ri-trash { width: 36rpx; height: 36rpx; flex-shrink: 0; background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYjA0YTNhIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTMgNmgxOE04IDZWNGg4djJtMyAwdjE0YTIgMiAwIDAgMS0yIDJIN2EyIDIgMCAwIDEtMi0yVjZtNSA0djdtNC03djciLz48L3N2Zz4="); background-repeat: no-repeat; background-position: center; background-size: contain; cursor: pointer; }
 .rx-submit-row { display: flex; justify-content: flex-end; margin-top: 12rpx; }
 .rx-submit {

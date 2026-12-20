@@ -224,6 +224,9 @@
   .ri-unit-txt { font-size:12px; color:#8a8272; }
   .ri-memo { margin-top:8px; display:flex; align-items:center; gap:8px; padding-left:22px; }
   .ri-memo input { height:28px; font-size:12px; padding:0 8px; border:1px solid #e4ddca; border-radius:4px; width:200px; }
+  .ri-effect { margin-top:5px; padding-left:22px; display:flex; align-items:flex-start; font-size:12px; line-height:1.5; }
+  .ri-effect-label { color:#8a8272; flex-shrink:0; }
+  .ri-effect-val { color:#6b6352; }
   .ri-trash { display:inline-block; width:18px; height:18px; flex-shrink:0; background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYjA0YTNhIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTMgNmgxOE04IDZWNGg4djJtMyAwdjE0YTIgMiAwIDAgMS0yIDJIN2EyIDIgMCAwIDEtMi0yVjZtNSA0djdtNC03djciLz48L3N2Zz4="); background-repeat:no-repeat; background-position:center; background-size:contain; cursor:pointer; }
   .rx-submit-row { display:flex; justify-content:flex-end; margin-top:6px; }
   .rx-submit { background:#307a53; color:#fff; font-size:14px; padding:10px 36px; border-radius:5px; cursor:pointer; }
@@ -836,7 +839,7 @@ function addGoodsObj(g){
     单位:g['单位']||firstOpt(RX_UNITS,'盒'), 用法:g['用法']||firstOpt(RX_WAYS,'一日三次'),
     用量:g['用量']||1, 剂量单位:g['剂量单位']||firstOpt(RX_DOSES,'片'),
     给药途径:g['给药途径']||firstOpt(RX_ROUTES,'口服'),
-    用药天数:2,备注:'',系统码:g['系统码']||''});
+    用药天数:2,备注:'',系统码:g['系统码']||'',功效:g['功效']||''});
   renderRxItems();
 }
 /* 常用药品弹层（历史处方高频） */
@@ -906,7 +909,9 @@ function renderRxItems(){
     <div class="ri-memo">
       <input type="text" value="${it.备注||''}" onchange="setRxField(${i},'备注',this.value)" placeholder="备注">
       <span class="ri-trash" onclick="removeRxItem(${i})" title="删除"></span>
-    </div></div>`).join('');
+    </div>
+    ${it.功效?`<div class="ri-effect"><span class="ri-effect-label">功效：</span><span class="ri-effect-val">${it.功效}</span></div>`:''}
+    </div>`).join('');
 }
 async function submitRx(){
   const name=document.getElementById('rxName').value.trim();
