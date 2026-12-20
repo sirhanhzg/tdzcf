@@ -258,7 +258,10 @@
                 <input type="text" v-model="it.备注" placeholder="备注" />
                 <view class="ri-trash" @click="removeRxItem(idx)"></view>
               </view>
-              <view class="ri-effect" v-if="it.功效"><text class="ri-effect-label">功效：</text><text class="ri-effect-val">{{ it.功效 }}</text></view>
+              <view class="ri-effect" v-if="it.功效词 && it.功效词.length">
+                <text class="ri-efftag" v-for="(w, wi) in it.功效词" :key="wi"
+                      :class="{ on: it.功效选.indexOf(w) >= 0 }" @click="toggleEff(idx, w)">{{ w }}</text>
+              </view>
             </view>
           </view>
 
@@ -697,15 +700,34 @@ export default {
     },
     firstOpt(arr, fallback) { return (arr && arr.length) ? arr[0] : (fallback || '') },
     /** 将药品对象加入处方明细（查询下拉与常用弹层共用） */
+    /** 把功效文本拆成词数组（去掉逗号/顿号/分号/空格等分隔），去重保序 */
+    splitEff(v) {
+      return (v || '').split(/[,，、;；\s]+/).map(x => x.trim()).filter(Boolean)
+        .filter((x, i, a) => a.indexOf(x) === i)
+    },
     addGoodsObj(g) {
+      const effWords = this.splitEff(g['功效'])
       this.rxItems.push({
         名称: g['名称'] || '', 规格: g['规格'] || '', 数量: 1,
         单位: g['单位'] || this.firstOpt(this.unitOpts, '盒'),
         用法: g['用法'] || this.firstOpt(this.wayOpts, '一日三次'), 用量: g['用量'] || 1,
         剂量单位: g['剂量单位'] || this.firstOpt(this.doseOpts, '片'),
         给药途径: g['给药途径'] || this.firstOpt(this.routeOpts, '口服'),
-        用药天数: 2, 备注: '', 系统码: g['系统码'] || '', 功效: g['功效'] || ''
+        用药天数: 2, 备注: '', 系统码: g['系统码'] || '', 功效: g['功效'] || '',
+        功效词: effWords, 功效选: effWords.slice(0, 5)
       })
+    },
+    /** 功效标签多选切换：最多 5 项，超过提示 */
+    toggleEff(idx, w) {
+      const it = this.rxItems[idx]
+      if (!it) return
+      const p = it.功效选.indexOf(w)
+      if (p >= 0) { it.功效选.splice(p, 1); return }
+      if (it.功效选.length >= 5) {
+        uni.showToast({ title: '最多选择5项', icon: 'none' })
+        return
+      }
+      it.功效选.push(w)
     },
     /** 选中一个药品加入处方明细 */
     addRxItem(g) {
@@ -1108,9 +1130,9 @@ export default {
 .ri-unit-txt { font-size: 24rpx; color: #8a8272; }
 .ri-memo { margin-top: 16rpx; display: flex; align-items: center; gap: 16rpx; padding-left: 44rpx; }
 .ri-memo input { height: 56rpx; font-size: 24rpx; padding: 0 16rpx; border: 1rpx solid #e4ddca; border-radius: 8rpx; width: 400rpx; }
-.ri-effect { margin-top: 10rpx; padding-left: 44rpx; display: flex; align-items: flex-start; font-size: 24rpx; line-height: 1.5; }
-.ri-effect-label { color: #8a8272; flex-shrink: 0; }
-.ri-effect-val { color: #6b6352; }
+.ri-effect { margin-top: 12rpx; padding-left: 44rpx; display: flex; flex-wrap: wrap; gap: 12rpx; }
+.ri-efftag { font-size: 24rpx; color: #5a89b8; background: #eaf2fb; padding: 8rpx 20rpx; border-radius: 8rpx; line-height: 1.4; }
+.ri-efftag.on { background: #3f7fd1; color: #fff; }
 .ri-trash { width: 36rpx; height: 36rpx; flex-shrink: 0; background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYjA0YTNhIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTMgNmgxOE04IDZWNGg4djJtMyAwdjE0YTIgMiAwIDAgMS0yIDJIN2EyIDIgMCAwIDEtMi0yVjZtNSA0djdtNC03djciLz48L3N2Zz4="); background-repeat: no-repeat; background-position: center; background-size: contain; cursor: pointer; }
 .rx-submit-row { display: flex; justify-content: flex-end; margin-top: 12rpx; }
 .rx-submit {

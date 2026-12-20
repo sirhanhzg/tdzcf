@@ -224,9 +224,9 @@
   .ri-unit-txt { font-size:12px; color:#8a8272; }
   .ri-memo { margin-top:8px; display:flex; align-items:center; gap:8px; padding-left:22px; }
   .ri-memo input { height:28px; font-size:12px; padding:0 8px; border:1px solid #e4ddca; border-radius:4px; width:200px; }
-  .ri-effect { margin-top:5px; padding-left:22px; display:flex; align-items:flex-start; font-size:12px; line-height:1.5; }
-  .ri-effect-label { color:#8a8272; flex-shrink:0; }
-  .ri-effect-val { color:#6b6352; }
+  .ri-effect { margin-top:6px; padding-left:22px; display:flex; flex-wrap:wrap; gap:6px; }
+  .ri-efftag { font-size:12px; color:#5a89b8; background:#eaf2fb; padding:4px 10px; border-radius:4px; line-height:1.4; cursor:pointer; }
+  .ri-efftag.on { background:#3f7fd1; color:#fff; }
   .ri-trash { display:inline-block; width:18px; height:18px; flex-shrink:0; background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYjA0YTNhIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTMgNmgxOE04IDZWNGg4djJtMyAwdjE0YTIgMiAwIDAgMS0yIDJIN2EyIDIgMCAwIDEtMi0yVjZtNSA0djdtNC03djciLz48L3N2Zz4="); background-repeat:no-repeat; background-position:center; background-size:contain; cursor:pointer; }
   .rx-submit-row { display:flex; justify-content:flex-end; margin-top:6px; }
   .rx-submit { background:#307a53; color:#fff; font-size:14px; padding:10px 36px; border-radius:5px; cursor:pointer; }
@@ -834,12 +834,15 @@ function addRxItem(i){ const g=(window._RX_GOODS||[])[i]; if(!g) return; addGood
   document.getElementById('goodsDropdown').style.display='none';
   document.getElementById('rxGoodsKw').value='';
 }
+function splitEff(v){ return (v||'').split(/[,，、;；\s]+/).map(x=>x.trim()).filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i); }
 function addGoodsObj(g){
+  const effWords=splitEff(g['功效']);
   RX_ITEMS.push({名称:g['名称']||'',规格:g['规格']||'',数量:1,
     单位:g['单位']||firstOpt(RX_UNITS,'盒'), 用法:g['用法']||firstOpt(RX_WAYS,'一日三次'),
     用量:g['用量']||1, 剂量单位:g['剂量单位']||firstOpt(RX_DOSES,'片'),
     给药途径:g['给药途径']||firstOpt(RX_ROUTES,'口服'),
-    用药天数:2,备注:'',系统码:g['系统码']||'',功效:g['功效']||''});
+    用药天数:2,备注:'',系统码:g['系统码']||'',功效:g['功效']||'',
+    功效词:effWords, 功效选:effWords.slice(0,5)});
   renderRxItems();
 }
 /* 常用药品弹层（历史处方高频） */
@@ -884,6 +887,16 @@ function pickCommon(i){
 }
 function removeRxItem(i){ RX_ITEMS.splice(i,1); renderRxItems(); }
 function setRxField(i,k,v){ if(RX_ITEMS[i]) RX_ITEMS[i][k]=v; }
+function toggleEff(i,w){
+  const it=RX_ITEMS[i]; if(!it) return;
+  const p=(it.功效选||[]).indexOf(w);
+  if(p>=0){ it.功效选.splice(p,1); }
+  else {
+    if((it.功效选||[]).length>=5){ alert('最多选择5项'); return; }
+    (it.功效选=it.功效选||[]).push(w);
+  }
+  renderRxItems();
+}
 function selOpts(list,cur){
   // 若当前值不在真实选项里（如历史回填的旧值），保留该值避免下拉丢失已填内容
   const arr=(list&&list.length)?list.slice():[];
@@ -910,7 +923,7 @@ function renderRxItems(){
       <input type="text" value="${it.备注||''}" onchange="setRxField(${i},'备注',this.value)" placeholder="备注">
       <span class="ri-trash" onclick="removeRxItem(${i})" title="删除"></span>
     </div>
-    ${it.功效?`<div class="ri-effect"><span class="ri-effect-label">功效：</span><span class="ri-effect-val">${it.功效}</span></div>`:''}
+    ${(it.功效词&&it.功效词.length)?`<div class="ri-effect">${it.功效词.map(w=>`<span class="ri-efftag${(it.功效选||[]).indexOf(w)>=0?' on':''}" onclick="toggleEff(${i},'${w.replace(/'/g,"\\'")}')">${w}</span>`).join('')}</div>`:''}
     </div>`).join('');
 }
 async function submitRx(){
