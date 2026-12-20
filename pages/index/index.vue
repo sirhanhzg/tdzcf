@@ -258,9 +258,11 @@
                 <input type="text" v-model="it.备注" placeholder="备注" />
                 <view class="ri-trash" @click="removeRxItem(idx)"></view>
               </view>
-              <view class="ri-effect" v-if="it.功效词 && it.功效词.length">
-                <text class="ri-efftag" v-for="(w, wi) in it.功效词" :key="wi"
-                      :class="{ on: it.功效选.indexOf(w) >= 0 }" @click="toggleEff(idx, w)">{{ w }}</text>
+              <view class="ri-effect">
+                <text class="ri-efftag" v-for="(w, wi) in (it.功效词 || [])" :key="wi"
+                      :class="{ on: (it.功效选 || []).indexOf(w) >= 0 }" @click="toggleEff(idx, w)">{{ w }}</text>
+                <input class="ri-eff-input" v-model="it.诊断输入" placeholder="添加诊断关键词"
+                       @confirm="addDiag(idx)" @blur="addDiag(idx)" />
               </view>
             </view>
           </view>
@@ -714,13 +716,14 @@ export default {
         剂量单位: g['剂量单位'] || this.firstOpt(this.doseOpts, '片'),
         给药途径: g['给药途径'] || this.firstOpt(this.routeOpts, '口服'),
         用药天数: 2, 备注: '', 系统码: g['系统码'] || '', 功效: g['功效'] || '',
-        功效词: effWords, 功效选: effWords.slice(0, 5)
+        功效词: effWords, 功效选: [], 诊断输入: ''
       })
     },
-    /** 功效标签多选切换：最多 5 项，超过提示 */
+    /** 功效标签多选切换：默认全不选，手工点击选中，最多 5 项 */
     toggleEff(idx, w) {
       const it = this.rxItems[idx]
       if (!it) return
+      if (!it.功效选) this.$set(it, '功效选', [])
       const p = it.功效选.indexOf(w)
       if (p >= 0) { it.功效选.splice(p, 1); return }
       if (it.功效选.length >= 5) {
@@ -728,6 +731,25 @@ export default {
         return
       }
       it.功效选.push(w)
+    },
+    /** 手工补充诊断关键词：回车/失焦把输入词加入标签并选中，最多 5 项 */
+    addDiag(idx) {
+      const it = this.rxItems[idx]
+      if (!it) return
+      const w = String(it.诊断输入 || '').trim()
+      if (!w) return
+      if (!it.功效词) this.$set(it, '功效词', [])
+      if (!it.功效选) this.$set(it, '功效选', [])
+      if (it.功效词.indexOf(w) < 0) it.功效词.push(w)
+      if (it.功效选.indexOf(w) < 0) {
+        if (it.功效选.length >= 5) {
+          uni.showToast({ title: '最多选择5项', icon: 'none' })
+          it.诊断输入 = ''
+          return
+        }
+        it.功效选.push(w)
+      }
+      it.诊断输入 = ''
     },
     /** 选中一个药品加入处方明细 */
     addRxItem(g) {
@@ -1133,6 +1155,7 @@ export default {
 .ri-effect { margin-top: 12rpx; padding-left: 44rpx; display: flex; flex-wrap: wrap; gap: 12rpx; }
 .ri-efftag { font-size: 24rpx; color: #5a89b8; background: #eaf2fb; padding: 8rpx 20rpx; border-radius: 8rpx; line-height: 1.4; }
 .ri-efftag.on { background: #3f7fd1; color: #fff; }
+.ri-eff-input { font-size: 24rpx; color: #3a3630; height: 56rpx; line-height: 56rpx; padding: 0 16rpx; border: 1rpx solid #d8d1bf; border-radius: 8rpx; width: 280rpx; }
 .ri-trash { width: 36rpx; height: 36rpx; flex-shrink: 0; background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYjA0YTNhIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTMgNmgxOE04IDZWNGg4djJtMyAwdjE0YTIgMiAwIDAgMS0yIDJIN2EyIDIgMCAwIDEtMi0yVjZtNSA0djdtNC03djciLz48L3N2Zz4="); background-repeat: no-repeat; background-position: center; background-size: contain; cursor: pointer; }
 .rx-submit-row { display: flex; justify-content: flex-end; margin-top: 12rpx; }
 .rx-submit {
