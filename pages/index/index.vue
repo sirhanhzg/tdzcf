@@ -1099,7 +1099,7 @@ export default {
 .ri-input, .ri-sel { height: 60rpx; font-size: 24rpx; color: #3a352c; border: 1rpx solid #e4ddca; border-radius: 8rpx; background: #fff; padding: 0 8rpx; }
 .ri-input { width: 104rpx; text-align: center; }
 .ri-input.days { width: 192rpx; }
-.ri-sel { width: auto; max-width: 340rpx; padding: 0 20rpx; }
+.ri-sel { width: 200rpx; text-align: center; box-sizing: border-box; }
 .ri-unit-txt { font-size: 24rpx; color: #8a8272; }
 .ri-memo { margin-top: 16rpx; display: flex; align-items: center; gap: 16rpx; padding-left: 44rpx; }
 .ri-memo input { height: 56rpx; font-size: 24rpx; padding: 0 16rpx; border: 1rpx solid #e4ddca; border-radius: 8rpx; width: 400rpx; }
