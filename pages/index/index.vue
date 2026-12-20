@@ -212,6 +212,7 @@
               <view class="rx-goods-tools">
                 <view class="rx-goods-search">
                   <input class="rx-input" v-model="goodsKw" placeholder="请输入条码/名称/助记码"
+                         placeholder-style="font-weight: normal;"
                          @focus="onGoodsFocus" @input="onGoodsInput" @blur="onGoodsBlur" confirm-type="search" />
                   <view class="goods-dropdown" v-if="goodsDropShow">
                     <view v-if="goodsLoading" class="gd-empty">加载中…</view>
@@ -1074,6 +1075,7 @@ export default {
 .rx-goods-tools { display: flex; align-items: center; gap: 16rpx; flex: none; }
 .rx-goods-search { position: relative; }
 .rx-goods-search .rx-input { flex: none; width: 520rpx; }
+.rx-goods-search .rx-input::placeholder { font-weight: normal; }
 .rx-common-btn {
   font-size: 26rpx; color: #fff; background: #c8873a;
   padding: 14rpx 28rpx; border-radius: 8rpx; white-space: nowrap;
