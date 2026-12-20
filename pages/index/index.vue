@@ -238,18 +238,18 @@
                 <input class="ri-spec-input" v-model="it.规格" />
                 <input class="ri-input" type="number" v-model="it.数量" />
                 <picker :range="unitOpts" :value="unitOpts.indexOf(it.单位)" @change="e=>it.单位=unitOpts[e.detail.value]">
-                  <view class="ri-sel">{{ it.单位 }} ▾</view>
+                  <view class="ri-sel"><text class="ri-sel-txt">{{ it.单位 }}</text><text class="ri-sel-arrow">▾</text></view>
                 </picker>
                 <picker :range="wayOpts" :value="wayOpts.indexOf(it.用法)" @change="e=>it.用法=wayOpts[e.detail.value]">
-                  <view class="ri-sel">{{ it.用法 }} ▾</view>
+                  <view class="ri-sel"><text class="ri-sel-txt">{{ it.用法 }}</text><text class="ri-sel-arrow">▾</text></view>
                 </picker>
                 <input class="ri-input" type="number" v-model="it.用量" />
                 <picker :range="doseOpts" :value="doseOpts.indexOf(it.剂量单位)" @change="e=>it.剂量单位=doseOpts[e.detail.value]">
-                  <view class="ri-sel">{{ it.剂量单位 }} ▾</view>
+                  <view class="ri-sel"><text class="ri-sel-txt">{{ it.剂量单位 }}</text><text class="ri-sel-arrow">▾</text></view>
                 </picker>
                 <text class="ri-unit-txt">/次</text>
                 <picker :range="routeOpts" :value="routeOpts.indexOf(it.给药途径)" @change="e=>it.给药途径=routeOpts[e.detail.value]">
-                  <view class="ri-sel">{{ it.给药途径 }} ▾</view>
+                  <view class="ri-sel"><text class="ri-sel-txt">{{ it.给药途径 }}</text><text class="ri-sel-arrow">▾</text></view>
                 </picker>
                 <input class="ri-input days" type="number" v-model="it.用药天数" placeholder="请输入用药天数" />
               </view>
@@ -1099,7 +1099,9 @@ export default {
 .ri-input, .ri-sel { height: 60rpx; font-size: 24rpx; color: #3a352c; border: 1rpx solid #e4ddca; border-radius: 8rpx; background: #fff; padding: 0 8rpx; }
 .ri-input { width: 104rpx; text-align: center; }
 .ri-input.days { width: 192rpx; }
-.ri-sel { width: 200rpx; text-align: center; box-sizing: border-box; }
+.ri-sel { width: 200rpx; box-sizing: border-box; display: flex; align-items: center; justify-content: center; position: relative; }
+.ri-sel-txt { flex: 1; text-align: center; }
+.ri-sel-arrow { position: absolute; right: 12rpx; top: 50%; transform: translateY(-50%); font-size: 20rpx; color: #8a8272; line-height: 1; }
 .ri-unit-txt { font-size: 24rpx; color: #8a8272; }
 .ri-memo { margin-top: 16rpx; display: flex; align-items: center; gap: 16rpx; padding-left: 44rpx; }
 .ri-memo input { height: 56rpx; font-size: 24rpx; padding: 0 16rpx; border: 1rpx solid #e4ddca; border-radius: 8rpx; width: 400rpx; }
