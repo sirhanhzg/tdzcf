@@ -912,6 +912,18 @@ function addDiag(i){
   it.诊断输入='';
   renderRxItems();
 }
+function collectDiag(){
+  const words=[];
+  RX_ITEMS.forEach(function(it){ (it.功效选||[]).forEach(function(w){ if(w&&words.indexOf(w)<0) words.push(w); }); });
+  let result='',bytes=0;
+  for(const w of words){
+    let wb=0; for(const ch of w) wb+=ch.charCodeAt(0)>255?2:1;
+    const seg=result?'，'+w:w, sb=result?2+wb:wb;
+    if(bytes+sb>48) break;
+    result+=seg; bytes+=sb;
+  }
+  return result;
+}
 function selOpts(list,cur){
   // 若当前值不在真实选项里（如历史回填的旧值），保留该值避免下拉丢失已填内容
   const arr=(list&&list.length)?list.slice():[];
@@ -953,7 +965,7 @@ async function submitRx(){
     guardianidno:SIX===0?v('rxGuardianIdno'):'', guardianph:SIX===0?v('rxGuardianPh'):'',
     addr:v('rxAddr'), tell:SIX===1?v('rxTel'):'',
     allergy:v('rxAllergy')||'无过敏史',
-    total:'', memo:v('rxMemo'), imgurl:'', askway:0, fvisit:1 };
+    total:'', memo:v('rxMemo'), imgurl:'', askway:0, fvisit:1, diag:collectDiag() };
   const btn=document.getElementById('rxSubmit'); btn.textContent='提交中…';
   try{
     const r=await api('/save',{bill,items:RX_ITEMS});

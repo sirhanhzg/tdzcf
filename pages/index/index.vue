@@ -751,6 +751,26 @@ export default {
       }
       it.诊断输入 = ''
     },
+    /** 汇总所有明细中手工选中的诊断关键词：去重保序，按 varchar(50) 字节上限安全截断 */
+    collectDiag() {
+      const words = []
+      this.rxItems.forEach(it => {
+        (it.功效选 || []).forEach(w => { if (w && words.indexOf(w) < 0) words.push(w) })
+      })
+      // b_rx.diag 为 varchar(50)，中文按 2 字节计，留出余量避免数据库截断报错
+      let result = ''
+      let bytes = 0
+      for (const w of words) {
+        let wb = 0
+        for (const ch of w) wb += ch.charCodeAt(0) > 255 ? 2 : 1
+        const seg = result ? '，' + w : w
+        const segBytes = result ? 2 + wb : wb
+        if (bytes + segBytes > 48) break
+        result += seg
+        bytes += segBytes
+      }
+      return result
+    },
     /** 选中一个药品加入处方明细 */
     addRxItem(g) {
       this.addGoodsObj(g)
@@ -801,7 +821,8 @@ export default {
       const bill = Object.assign({}, this.rxForm, {
         msort: Number(this.rxForm.preType) - 1,
         six: Number(this.rxForm.six),
-        sex: Number(this.rxForm.sex)
+        sex: Number(this.rxForm.sex),
+        diag: this.collectDiag()
       })
       saveRx({ bill, items: this.rxItems }).then((res) => {
         this.rxSaving = false
