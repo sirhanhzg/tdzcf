@@ -919,7 +919,7 @@ function collectDiag(){
   for(const w of words){
     let wb=0; for(const ch of w) wb+=ch.charCodeAt(0)>255?2:1;
     const seg=result?'，'+w:w, sb=result?2+wb:wb;
-    if(bytes+sb>48) break;
+    if(bytes+sb>480) break;
     result+=seg; bytes+=sb;
   }
   return result;

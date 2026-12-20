@@ -757,7 +757,7 @@ export default {
       this.rxItems.forEach(it => {
         (it.功效选 || []).forEach(w => { if (w && words.indexOf(w) < 0) words.push(w) })
       })
-      // b_rx.diag 为 varchar(50)，中文按 2 字节计，留出余量避免数据库截断报错
+      // b_rx.diag 为 varchar(500)（save_b_rx 的 @diag 参数同长），中文按 2 字节计，留 20 字节余量
       let result = ''
       let bytes = 0
       for (const w of words) {
@@ -765,7 +765,7 @@ export default {
         for (const ch of w) wb += ch.charCodeAt(0) > 255 ? 2 : 1
         const seg = result ? '，' + w : w
         const segBytes = result ? 2 + wb : wb
-        if (bytes + segBytes > 48) break
+        if (bytes + segBytes > 480) break
         result += seg
         bytes += segBytes
       }
