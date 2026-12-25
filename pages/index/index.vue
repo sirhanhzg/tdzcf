@@ -358,6 +358,71 @@
           </view>
         </view>
 
+        <!-- 视图3：审方管理·医师管理（b_doctorv / save_b_doctor，无 orgno） -->
+        <view class="doctor-manage" v-else-if="currentView === 'doctorManage'">
+          <view class="rx-card">
+            <view class="dm-toolbar">
+              <input class="rx-input dm-search" v-model="docKw" placeholder="姓名/手机/查询条件" @confirm="loadDoctors" />
+              <view class="dm-btn" @click="loadDoctors">查询</view>
+              <view class="dm-btn primary" @click="openDoctorEdit(null)">新增医师</view>
+            </view>
+            <scroll-view class="dm-table-wrap" scroll-x>
+              <view class="dm-table">
+                <view class="dm-tr dm-th">
+                  <text class="dm-td" v-for="c in docCols" :key="c.key">{{ c.label }}</text>
+                  <text class="dm-td dm-op">操作</text>
+                </view>
+                <view class="dm-tr" v-for="(r, i) in doctorList" :key="i" @click="openDoctorEdit(r)">
+                  <text class="dm-td" v-for="c in docCols" :key="c.key">{{ docCell(r, c.key) }}</text>
+                  <text class="dm-td dm-op">编辑</text>
+                </view>
+              </view>
+            </scroll-view>
+            <view v-if="!doctorsLoading && doctorList.length === 0" class="rx-empty">暂无医师档案</view>
+          </view>
+        </view>
+
+        <!-- 医师新增/编辑弹层 -->
+        <view class="goods-mask" v-if="doctorPanel" @click="closeDoctorEdit">
+          <view class="goods-panel doctor-panel" @click.stop>
+            <view class="gp-head">
+              <text class="gp-title">{{ docForm.no ? '编辑医师' : '新增医师' }}</text>
+              <text class="gp-close" @click="closeDoctorEdit">关闭</text>
+            </view>
+            <scroll-view class="dp-body" scroll-y>
+              <view class="dp-grid">
+                <view class="dp-field"><text class="dp-label">姓名</text><input class="rx-input" v-model="docForm.name" /></view>
+                <view class="dp-field"><text class="dp-label">性别</text>
+                  <view class="rx-row inline">
+                    <view class="rx-radio sm dot" :class="{ on: Number(docForm.sex) === 1 }" @click="docForm.sex = 1"><text class="rx-dot" :class="{ on: Number(docForm.sex) === 1 }"></text>男</view>
+                    <view class="rx-radio sm dot" :class="{ on: Number(docForm.sex) === 2 }" @click="docForm.sex = 2"><text class="rx-dot" :class="{ on: Number(docForm.sex) === 2 }"></text>女</view>
+                  </view>
+                </view>
+                <view class="dp-field"><text class="dp-label">身份证号</text><input class="rx-input" v-model="docForm.idno" /></view>
+                <view class="dp-field"><text class="dp-label">住址</text><input class="rx-input" v-model="docForm.addr" /></view>
+                <view class="dp-field"><text class="dp-label">手机</text><input class="rx-input" v-model="docForm.ph" /></view>
+                <view class="dp-field"><text class="dp-label">密码</text><input class="rx-input" v-model="docForm.pwd" /></view>
+                <view class="dp-field full"><text class="dp-label">简介</text><input class="rx-input" v-model="docForm.intro" /></view>
+                <view class="dp-field full"><text class="dp-label">照片</text><input class="rx-input" v-model="docForm.headimgurl" placeholder="图片链接" /></view>
+                <view class="dp-field full"><text class="dp-label">资格证书</text><input class="rx-input" v-model="docForm.zgcerturl" placeholder="图片链接" /></view>
+                <view class="dp-field full"><text class="dp-label">执业证书</text><input class="rx-input" v-model="docForm.zycerturl" placeholder="图片链接" /></view>
+                <view class="dp-field full"><text class="dp-label">注册机构</text><input class="rx-input" v-model="docForm.regplace" /></view>
+                <view class="dp-field full"><text class="dp-label">禁用</text>
+                  <view class="rx-row inline">
+                    <view class="rx-radio sm dot" :class="{ on: docForm.fbd === 0 }" @click="docForm.fbd = 0"><text class="rx-dot" :class="{ on: docForm.fbd === 0 }"></text>否</view>
+                    <view class="rx-radio sm dot" :class="{ on: docForm.fbd === 1 }" @click="docForm.fbd = 1"><text class="rx-dot" :class="{ on: docForm.fbd === 1 }"></text>是</view>
+                  </view>
+                </view>
+                <view class="dp-field full"><text class="dp-label">备注</text><input class="rx-input" v-model="docForm.memo" /></view>
+              </view>
+            </scroll-view>
+            <view class="dict-foot">
+              <view class="dict-cancel" @click="closeDoctorEdit">取消</view>
+              <view class="dict-ok" @click="submitDoctor">保存</view>
+            </view>
+          </view>
+        </view>
+
         <view class="page-foot">© 2026 知生堂 · 处方审核与数据分析平台</view>
       </scroll-view>
     </view>
@@ -367,7 +432,7 @@
 
 <script>
 import LoginView from '@/components/login-view.vue'
-import { getNums, getChart, getExpire, getRxGoods, getRxOpts, getCommonGoods, saveRx, getDict, getMember } from '@/common/api'
+import { getNums, getChart, getExpire, getRxGoods, getRxOpts, getCommonGoods, saveRx, getDict, getMember, getDoctors, saveDoctor } from '@/common/api'
 import { getUser, getToken, clearAuth } from '@/common/auth'
 import { BASE_URL } from '@/common/config'
 
@@ -394,8 +459,21 @@ export default {
       ],
       error: '',
       expireNoticeApi: '',
-      // 内容视图：home=工作台统计，rxApply=处方申请
+      // 内容视图：home=工作台统计，rxApply=处方申请，doctorManage=医师管理
       currentView: 'home',
+      // 审方管理·医师管理（b_doctorv / save_b_doctor，无 orgno）
+      docKw: '',
+      doctorList: [],
+      doctorsLoading: false,
+      doctorPanel: false,
+      docCols: [
+        { key: '编号', label: '编号' }, { key: '姓名', label: '姓名' }, { key: '性别', label: '性别' },
+        { key: '身份证号', label: '身份证号' }, { key: '住址', label: '住址' }, { key: '手机', label: '手机' },
+        { key: '简介', label: '简介' }, { key: '注册机构', label: '注册机构' }, { key: '禁用', label: '禁用' },
+        { key: '建档时间', label: '建档时间' }, { key: '修改时间', label: '修改时间' },
+        { key: '建档人', label: '建档人' }, { key: '修改人', label: '修改人' }, { key: '系统码', label: '系统码' }
+      ],
+      docForm: { no: 0, name: '', sex: 1, idno: '', addr: '', ph: '', pwd: '', intro: '', headimgurl: '', zgcerturl: '', zycerturl: '', regplace: '', fbd: 0, memo: '' },
       // 处方申请-患者信息（对应 save_b_rx 的 bill 参数）
       rxForm: {
         preType: 1,       // 药品类型：1 西/中成药 2 中药 -> msort
@@ -568,9 +646,68 @@ export default {
         // 处方列表暂未构建，停留首页并提示（后续模块实现）
         this.currentView = 'home'
         uni.showToast({ icon: 'none', title: '处方列表模块构建中' })
+      } else if (gi === 3 && ci === 1) {
+        // 审方管理(组3) -> 医师管理(子1)
+        this.currentView = 'doctorManage'
+        this.loadDoctors()
       } else {
         this.currentView = 'home'
       }
+    },
+    /* ====== 审方管理·医师管理 ====== */
+    docCell(row, key) {
+      const v = row[key]
+      if (v === null || v === undefined) return ''
+      if (key === '禁用') return v === true || v === 1 || v === 'true' || v === '√' ? '是' : '否'
+      if (key === '建档时间' || key === '修改时间') return String(v).substring(0, 16)
+      return String(v)
+    },
+    loadDoctors() {
+      this.doctorsLoading = true
+      getDoctors({ kw: this.docKw }).then((res) => {
+        this.doctorsLoading = false
+        if (res.code === 200) this.doctorList = res.data || []
+        else uni.showToast({ icon: 'none', title: res.msg || '获取医师失败' })
+      }).catch((err) => { this.doctorsLoading = false; this.handleAuthError(err) })
+    },
+    openDoctorEdit(row) {
+      if (row) {
+        const b = (v) => (v === true || v === 1 || v === 'true' || v === '√') ? 1 : 0
+        this.docForm = {
+          no: row['编号'] || 0,
+          name: row['姓名'] || '',
+          sex: Number(row['性别']) === 2 ? 2 : 1,
+          idno: row['身份证号'] || '',
+          addr: row['住址'] || '',
+          ph: row['手机'] || '',
+          pwd: row['密码'] || '',
+          intro: row['简介'] || '',
+          headimgurl: row['照片'] || '',
+          zgcerturl: row['资格证书'] || '',
+          zycerturl: row['执业证书'] || '',
+          regplace: row['注册机构'] || '',
+          fbd: b(row['禁用']),
+          memo: ''
+        }
+      } else {
+        this.docForm = { no: 0, name: '', sex: 1, idno: '', addr: '', ph: '', pwd: '', intro: '', headimgurl: '', zgcerturl: '', zycerturl: '', regplace: '', fbd: 0, memo: '' }
+      }
+      this.doctorPanel = true
+    },
+    closeDoctorEdit() { this.doctorPanel = false },
+    submitDoctor() {
+      if (!this.docForm.name || !String(this.docForm.name).trim()) {
+        uni.showToast({ icon: 'none', title: '请填写姓名' }); return
+      }
+      saveDoctor(Object.assign({}, this.docForm, { py: '' })).then((res) => {
+        if (res.code === 200) {
+          this.doctorPanel = false
+          uni.showToast({ icon: 'none', title: '保存成功' })
+          this.loadDoctors()
+        } else {
+          uni.showToast({ icon: 'none', title: res.msg || '保存失败' })
+        }
+      }).catch((err) => this.handleAuthError(err))
     },
     /* ====== 处方申请 ====== */
     /** 切换 6岁及以上 / 6岁以下：清空不适用字段，过敏史保留默认 */
@@ -1325,6 +1462,27 @@ export default {
 .dict-foot { display: flex; justify-content: center; gap: 30rpx; padding-top: 20rpx; border-top: 1rpx solid #eee6d4; flex: 0 0 auto; }
 .dict-cancel { font-size: 26rpx; color: #7d7563; background: #f0eadb; padding: 16rpx 60rpx; border-radius: 8rpx; }
 .dict-ok { font-size: 26rpx; color: #fff; background: #e07a3f; padding: 16rpx 60rpx; border-radius: 8rpx; }
+/* 医师管理 */
+.doctor-manage { padding: 20rpx 40rpx 60rpx; }
+.dm-toolbar { display: flex; align-items: center; gap: 16rpx; margin-bottom: 24rpx; }
+.dm-search { flex: 1; max-width: 480rpx; }
+.dm-btn { padding: 0 32rpx; height: 72rpx; line-height: 72rpx; font-size: 26rpx; color: #4a463e; background: #f0eadb; border-radius: 8rpx; white-space: nowrap; }
+.dm-btn.primary { background: #307a53; color: #fff; }
+.dm-table-wrap { width: 100%; }
+.dm-table { min-width: 100%; border: 2rpx solid #e4ddca; border-radius: 8rpx; overflow: hidden; }
+.dm-tr { display: flex; align-items: stretch; border-bottom: 2rpx solid #eee6d4; min-height: 72rpx; }
+.dm-tr:last-child { border-bottom: none; }
+.dm-th { background: #f3eee2; font-weight: 600; color: #3a352c; }
+.dm-tr:not(.dm-th):active { background: #f7f3e9; }
+.dm-td { flex: 1; min-width: 160rpx; padding: 16rpx 14rpx; font-size: 24rpx; color: #3a3630; border-right: 2rpx solid #eee6d4; display: flex; align-items: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dm-td:last-child { border-right: none; }
+.dm-td.dm-op { flex: none; min-width: 96rpx; width: 96rpx; justify-content: center; color: #307a53; }
+.goods-panel.doctor-panel { width: 84%; max-width: 1400rpx; height: auto; max-height: 86vh; }
+.dp-body { flex: 1; overflow-y: auto; padding: 4rpx 0; }
+.dp-grid { display: flex; flex-wrap: wrap; gap: 20rpx 28rpx; }
+.dp-field { width: calc((100% - 28rpx) / 3); display: flex; align-items: center; }
+.dp-field.full { width: 100%; }
+.dp-label { width: 180rpx; flex-shrink: 0; font-size: 26rpx; color: #4a463e; text-align: right; margin-right: 16rpx; }
 
 @media (max-width: 900px) {
   .date-con { display: none; }

@@ -188,6 +188,27 @@
   .dict-foot { display:flex; justify-content:center; gap:15px; padding-top:10px; border-top:1px solid #eee6d4; flex:0 0 auto; }
   .dict-cancel { font-size:13px; color:#7d7563; background:#f0eadb; padding:8px 30px; border-radius:4px; cursor:pointer; }
   .dict-ok { font-size:13px; color:#fff; background:#e07a3f; padding:8px 30px; border-radius:4px; cursor:pointer; }
+  /* 医师管理 */
+  .doctor-manage { padding:10px 20px 30px; }
+  .dm-toolbar { display:flex; align-items:center; gap:8px; margin-bottom:12px; }
+  .dm-search { flex:1; max-width:240px; }
+  .dm-btn { padding:0 16px; height:36px; line-height:36px; font-size:13px; color:#4a463e; background:#f0eadb; border-radius:4px; cursor:pointer; white-space:nowrap; }
+  .dm-btn.primary { background:#307a53; color:#fff; }
+  .dm-table-wrap { width:100%; overflow-x:auto; }
+  .dm-table { min-width:100%; border:1px solid #e4ddca; border-radius:4px; overflow:hidden; }
+  .dm-tr { display:flex; align-items:stretch; border-bottom:1px solid #eee6d4; min-height:36px; }
+  .dm-tr:last-child { border-bottom:none; }
+  .dm-th { background:#f3eee2; font-weight:600; color:#3a352c; }
+  .dm-tr:not(.dm-th):hover { background:#f7f3e9; cursor:pointer; }
+  .dm-td { flex:1; min-width:80px; padding:8px 7px; font-size:12px; color:#3a3630; border-right:1px solid #eee6d4; display:flex; align-items:center; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .dm-td:last-child { border-right:none; }
+  .dm-td.dm-op { flex:none; min-width:48px; width:48px; justify-content:center; color:#307a53; }
+  .goods-panel.doctor-panel { width:84%; max-width:700px; height:auto; max-height:86vh; }
+  .dp-body { flex:1; overflow-y:auto; padding:2px 0; }
+  .dp-grid { display:flex; flex-wrap:wrap; gap:10px 14px; }
+  .dp-field { width:calc((100% - 14px) / 3); display:flex; align-items:center; }
+  .dp-field.full { width:100%; }
+  .dp-label { width:90px; flex-shrink:0; font-size:13px; color:#4a463e; text-align:right; margin-right:8px; }
   .rx-add-btn { font-size:13px; color:#fff; background:#307a53; padding:5px 13px; border-radius:4px; cursor:pointer; }
   .rx-empty { font-size:13px; color:#a89f8c; padding:12px 0; text-align:center; }
   /* 药品查询框 + 下拉（与姓名一致风格） */
@@ -489,6 +510,56 @@
         <div class="rx-submit-row"><div class="rx-submit" id="rxSubmit" onclick="submitRx()">提交申请</div></div>
       </div>
 
+      <!-- 视图3：审方管理·医师管理（b_doctorv / save_b_doctor，无 orgno） -->
+      <div class="doctor-manage" id="doctorManageView" style="display:none">
+        <div class="rx-card">
+          <div class="dm-toolbar">
+            <input class="rx-input dm-search" id="docKw" placeholder="姓名/手机/查询条件" onkeydown="if(event.key==='Enter')loadDoctors()">
+            <div class="dm-btn" onclick="loadDoctors()">查询</div>
+            <div class="dm-btn primary" onclick="openDoctorEdit(null)">新增医师</div>
+          </div>
+          <div class="dm-table-wrap">
+            <div class="dm-table" id="docTable"></div>
+          </div>
+          <div class="rx-empty" id="docEmpty" style="display:none">暂无医师档案</div>
+        </div>
+      </div>
+
+      <!-- 医师新增/编辑弹层 -->
+      <div class="goods-mask" id="doctorMask" style="display:none" onclick="closeDoctorEdit()">
+        <div class="goods-panel doctor-panel" onclick="event.stopPropagation()">
+          <div class="gp-head"><span class="gp-title" id="docPanelTitle">新增医师</span><span class="gp-close" onclick="closeDoctorEdit()">关闭</span></div>
+          <div class="dp-body">
+            <div class="dp-grid">
+              <div class="dp-field"><span class="dp-label">姓名</span><input class="rx-input" id="dfName"></div>
+              <div class="dp-field"><span class="dp-label">性别</span>
+                <div class="rx-row inline">
+                  <span class="rx-radio sm dot on" id="dfSex1" onclick="setDocSex(1)"><i class="rx-dot on"></i>男</span>
+                  <span class="rx-radio sm dot" id="dfSex2" onclick="setDocSex(2)"><i class="rx-dot"></i>女</span>
+                </div>
+              </div>
+              <div class="dp-field"><span class="dp-label">身份证号</span><input class="rx-input" id="dfIdno"></div>
+              <div class="dp-field"><span class="dp-label">住址</span><input class="rx-input" id="dfAddr"></div>
+              <div class="dp-field"><span class="dp-label">手机</span><input class="rx-input" id="dfPh"></div>
+              <div class="dp-field"><span class="dp-label">密码</span><input class="rx-input" id="dfPwd"></div>
+              <div class="dp-field full"><span class="dp-label">简介</span><input class="rx-input" id="dfIntro"></div>
+              <div class="dp-field full"><span class="dp-label">照片</span><input class="rx-input" id="dfHeadimgurl" placeholder="图片链接"></div>
+              <div class="dp-field full"><span class="dp-label">资格证书</span><input class="rx-input" id="dfZgcerturl" placeholder="图片链接"></div>
+              <div class="dp-field full"><span class="dp-label">执业证书</span><input class="rx-input" id="dfZycerturl" placeholder="图片链接"></div>
+              <div class="dp-field full"><span class="dp-label">注册机构</span><input class="rx-input" id="dfRegplace"></div>
+              <div class="dp-field full"><span class="dp-label">禁用</span>
+                <div class="rx-row inline">
+                  <span class="rx-radio sm dot on" id="dfFbd0" onclick="setDocFbd(0)"><i class="rx-dot on"></i>否</span>
+                  <span class="rx-radio sm dot" id="dfFbd1" onclick="setDocFbd(1)"><i class="rx-dot"></i>是</span>
+                </div>
+              </div>
+              <div class="dp-field full"><span class="dp-label">备注</span><input class="rx-input" id="dfMemo"></div>
+            </div>
+          </div>
+          <div class="dict-foot"><span class="dict-cancel" onclick="closeDoctorEdit()">取消</span><span class="dict-ok" onclick="submitDoctor()">保存</span></div>
+        </div>
+      </div>
+
       <!-- 系统分类标签选择弹层 -->
       <div class="goods-mask" id="dictMask" style="display:none" onclick="closeDict()">
         <div class="goods-panel dict-panel" onclick="event.stopPropagation()">
@@ -681,16 +752,19 @@ function toggleMenu(el){
 function showView(v){
   document.getElementById('homeView').style.display = (v==='home')?'block':'none';
   document.getElementById('rxApplyView').style.display = (v==='rxApply')?'block':'none';
+  document.getElementById('doctorManageView').style.display = (v==='doctorManage')?'block':'none';
 }
-/* 子菜单点击：高亮 + '处方申请'切换视图 */
+/* 子菜单点击：高亮 + 视图切换 */
 function clickSub(el){
   document.querySelectorAll('.sub-item.active').forEach(s=>s.classList.remove('active'));
   document.querySelectorAll('.menu-item.active').forEach(s=>s.classList.remove('active'));
   el.classList.add('active');
-  if(el.textContent.trim()==='处方申请'){ showView('rxApply'); }
+  const t=el.textContent.trim();
+  if(t==='处方申请'){ showView('rxApply'); }
+  else if(t==='医师管理'){ showView('doctorManage'); loadDoctors(); }
   else {
     showView('home');
-    if(el.textContent.trim()==='处方列表') alert('处方列表模块构建中');
+    if(t==='处方列表') alert('处方列表模块构建中');
   }
 }
 /* 工作台点击：回到首页并高亮 */
@@ -699,6 +773,81 @@ function goWorkbench(el){
   document.querySelectorAll('.menu-item').forEach(s=>s.classList.remove('active'));
   el.classList.add('active');
   showView('home');
+}
+
+/* ====== 审方管理·医师管理 ====== */
+const DOC_COLS = [
+  ['编号','编号'],['姓名','姓名'],['性别','性别'],['身份证号','身份证号'],['住址','住址'],['手机','手机'],
+  ['简介','简介'],['注册机构','注册机构'],['禁用','禁用'],['建档时间','建档时间'],['修改时间','修改时间'],
+  ['建档人','建档人'],['修改人','修改人'],['系统码','系统码']
+];
+let DOCTOR_LIST = [], DOC_NO = 0, DOC_SEX = 1, DOC_FBD = 0;
+function docVal(r,k){
+  const v=r[k];
+  if(v===null||v===undefined) return '';
+  if(k==='禁用') return (v===true||v===1||v==='true'||v==='√')?'是':'否';
+  if(k==='建档时间'||k==='修改时间') return String(v).substring(0,16);
+  return String(v);
+}
+function escHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function renderDoctors(){
+  const box=document.getElementById('docTable');
+  let h='<div class="dm-tr dm-th">'+DOC_COLS.map(c=>'<span class="dm-td">'+c[1]+'</span>').join('')+'<span class="dm-td dm-op">操作</span></div>';
+  DOCTOR_LIST.forEach((r,i)=>{
+    h+='<div class="dm-tr" onclick="openDoctorEdit('+i+')">'+DOC_COLS.map(c=>'<span class="dm-td" title="'+escHtml(docVal(r,c[0]))+'">'+escHtml(docVal(r,c[0]))+'</span>').join('')+'<span class="dm-td dm-op">编辑</span></div>';
+  });
+  box.innerHTML=h;
+  document.getElementById('docEmpty').style.display=(DOCTOR_LIST.length?'none':'block');
+}
+async function loadDoctors(){
+  const kw=document.getElementById('docKw').value.trim();
+  try{
+    const r=await api('/doctor/list',{kw});
+    if(r.code===200){ DOCTOR_LIST=r.data||[]; renderDoctors(); }
+    else alert(r.msg||'获取医师失败');
+  }catch(e){ DOCTOR_LIST=[]; renderDoctors(); }
+}
+function setDocRadio(ids,onIdx){
+  ids.forEach((id,i)=>{
+    const el=document.getElementById(id); if(!el) return;
+    el.classList.toggle('on',i===onIdx); const d=el.querySelector('.rx-dot'); if(d)d.classList.toggle('on',i===onIdx);
+  });
+}
+function setDocSex(v){ DOC_SEX=v; setDocRadio(['dfSex1','dfSex2'], v===1?0:1); }
+function setDocFbd(v){ DOC_FBD=v; setDocRadio(['dfFbd0','dfFbd1'], v===0?0:1); }
+function docField(id){ const e=document.getElementById(id); return e?e.value.trim():''; }
+function openDoctorEdit(i){
+  const r=(i===null||i===undefined)?null:DOCTOR_LIST[i];
+  const b=v=>(v===true||v===1||v==='true'||v==='√')?1:0;
+  DOC_NO=r?(r['编号']||0):0;
+  document.getElementById('docPanelTitle').textContent=r?'编辑医师':'新增医师';
+  document.getElementById('dfName').value=r?(r['姓名']||''):'';
+  document.getElementById('dfIdno').value=r?(r['身份证号']||''):'';
+  document.getElementById('dfAddr').value=r?(r['住址']||''):'';
+  document.getElementById('dfPh').value=r?(r['手机']||''):'';
+  document.getElementById('dfPwd').value=r?(r['密码']||''):'';
+  document.getElementById('dfIntro').value=r?(r['简介']||''):'';
+  document.getElementById('dfHeadimgurl').value=r?(r['照片']||''):'';
+  document.getElementById('dfZgcerturl').value=r?(r['资格证书']||''):'';
+  document.getElementById('dfZycerturl').value=r?(r['执业证书']||''):'';
+  document.getElementById('dfRegplace').value=r?(r['注册机构']||''):'';
+  document.getElementById('dfMemo').value='';
+  setDocSex(r?(Number(r['性别'])===2?2:1):1);
+  setDocFbd(r?b(r['禁用']):0);
+  document.getElementById('doctorMask').style.display='flex';
+}
+function closeDoctorEdit(){ document.getElementById('doctorMask').style.display='none'; }
+async function submitDoctor(){
+  const name=docField('dfName');
+  if(!name){ alert('请填写姓名'); return; }
+  const payload={ no:DOC_NO, name, py:'', sex:DOC_SEX, idno:docField('dfIdno'), addr:docField('dfAddr'), ph:docField('dfPh'),
+    pwd:docField('dfPwd'), intro:docField('dfIntro'), headimgurl:docField('dfHeadimgurl'), zgcerturl:docField('dfZgcerturl'),
+    zycerturl:docField('dfZycerturl'), regplace:docField('dfRegplace'), fbd:DOC_FBD, memo:docField('dfMemo') };
+  try{
+    const r=await api('/doctor/save',payload);
+    if(r.code===200){ closeDoctorEdit(); alert('保存成功'); loadDoctors(); }
+    else alert(r.msg||'保存失败');
+  }catch(e){ alert('保存失败：'+e.message); }
 }
 
 /* ====== 处方申请 ====== */

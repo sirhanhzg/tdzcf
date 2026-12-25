@@ -81,6 +81,20 @@ export function getMember(params) {
   return request('/tdzcf/member', 'POST', params || {})
 }
 
+/* ==================== 审方管理·医师管理 ==================== */
+
+/** 医师列表：b_doctorv，可带 kw/no 过滤（无 orgno） */
+export function getDoctors(params) {
+  if (USE_MOCK) return Promise.resolve({ code: 200, msg: '成功', data: [] })
+  return request('/tdzcf/doctor/list', 'POST', params || {})
+}
+
+/** 医师保存：save_b_doctor，返回 { no } */
+export function saveDoctor(data) {
+  if (USE_MOCK) return Promise.resolve({ code: 200, msg: '成功', data: { no: 'mock' + Date.now() } })
+  return request('/tdzcf/doctor/save', 'POST', data)
+}
+
 /* ==================== 演示数据（后端未启动时使用） ==================== */
 
 function mockLogin(ph, pwd) {
