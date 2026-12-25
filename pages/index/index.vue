@@ -267,6 +267,14 @@
             </view>
           </view>
 
+          <view class="rx-upload-block">
+            <view class="rx-upload-title">上传病历信息（线下就诊的历史处方、病历或报告单）</view>
+            <view class="rx-upload-box" @click="chooseMedicalImg">
+              <image v-if="medicalPics.length" class="rx-upload-img" :src="medicalPics[0].imgurl" mode="aspectFill"></image>
+              <text v-else class="rx-upload-plus">+</text>
+            </view>
+          </view>
+
           <view class="rx-submit-row">
             <view class="rx-submit" :class="{ disabled: rxSaving }" @click="submitRx">{{ rxSaving ? '提交中…' : '提交申请' }}</view>
           </view>
@@ -338,6 +346,7 @@
 import LoginView from '@/components/login-view.vue'
 import { getNums, getChart, getExpire, getRxGoods, getRxOpts, getCommonGoods, saveRx, getDict, getMember } from '@/common/api'
 import { getUser, getToken, clearAuth } from '@/common/auth'
+import { BASE_URL } from '@/common/config'
 
 /** 回填取值：null/undefined 归一为空串 */
 function sVal(v) { return v === null || v === undefined ? '' : String(v) }
@@ -374,6 +383,8 @@ export default {
       },
       // 处方申请-药品明细
       rxItems: [],
+      // 上传病历图片（[{imgurl,imgname}]，提交后写入 b_rx_pic，no 关联 b_rx.no）
+      medicalPics: [],
       // 药品输入下拉（条码/名称/助记码，支持翻页）
       goodsKw: '',
       goodsDropShow: false,
@@ -809,6 +820,39 @@ export default {
     /** 移除药品明细 */
     removeRxItem(idx) { this.rxItems.splice(idx, 1) },
     /** 提交处方申请：调用 save_b_rx */
+    /** 选择并上传病历图片：复用 jsoft 现有 /wechat/school/appUploadPhoto，返回 imgurl 存 rxForm.imgurl */
+    chooseMedicalImg() {
+      const u = getUser() || {}
+      let orgno = String(u['机构系统码'] || u['机构编号'] || '').replace(/^0+(?=\d)/, '')
+      if (!orgno) orgno = '3'
+      uni.chooseImage({
+        count: 1,
+        success: (res) => {
+          const path = res.tempFilePaths && res.tempFilePaths[0]
+          if (!path) return
+          uni.showLoading({ title: '上传中' })
+          uni.uploadFile({
+            url: BASE_URL + '/school/appUploadPhoto',
+            filePath: path,
+            name: 'file',
+            formData: { orgno },
+            success: (up) => {
+              let body = {}
+              try { body = JSON.parse(up.data) } catch (e) {}
+              if (body.code === 200 && body.data && body.data.imgurl) {
+                // 单图控件：替换当前病历图片；保存时按 b_rx.no 写入 b_rx_pic
+                this.medicalPics = [{ imgurl: body.data.imgurl, imgname: body.data.imgname || '' }]
+                uni.showToast({ title: '上传成功', icon: 'none' })
+              } else {
+                uni.showToast({ title: body.msg || '上传失败', icon: 'none' })
+              }
+            },
+            fail: () => uni.showToast({ title: '上传失败', icon: 'none' }),
+            complete: () => uni.hideLoading()
+          })
+        }
+      })
+    },
     submitRx() {
       if (!this.rxForm.name || !String(this.rxForm.name).trim()) {
         uni.showToast({ icon: 'none', title: '请填写患者姓名' }); return
@@ -824,7 +868,7 @@ export default {
         sex: Number(this.rxForm.sex),
         diag: this.collectDiag()
       })
-      saveRx({ bill, items: this.rxItems }).then((res) => {
+      saveRx({ bill, items: this.rxItems, pics: this.medicalPics }).then((res) => {
         this.rxSaving = false
         if (res.code === 200) {
           const no = (res.data && res.data.no) || ''
@@ -845,7 +889,8 @@ export default {
       this.rxForm.name = ''; this.rxForm.oldyear = ''; this.rxForm.oldmth = ''; this.rxForm.wht = ''
       this.rxForm.guardian = ''; this.rxForm.guardianidno = ''; this.rxForm.guardianph = ''
       this.rxForm.tell = ''; this.rxForm.idno = ''; this.rxForm.addr = ''
-      this.rxForm.allergy = '无过敏史'; this.rxForm.memo = ''
+      this.rxForm.allergy = '无过敏史'; this.rxForm.memo = ''; this.rxForm.imgurl = ''
+      this.medicalPics = []
       this.nameDropShow = false; this.nameList = []
     },
     loadChart() {
@@ -1178,6 +1223,11 @@ export default {
 .ri-efftag.on { background: #3f7fd1; color: #fff; }
 .ri-eff-input { font-size: 24rpx; color: #3a3630; height: 56rpx; line-height: 56rpx; padding: 0 16rpx; border: 1rpx solid #d8d1bf; border-radius: 8rpx; width: 280rpx; }
 .ri-trash { width: 36rpx; height: 36rpx; flex-shrink: 0; background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYjA0YTNhIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTMgNmgxOE04IDZWNGg4djJtMyAwdjE0YTIgMiAwIDAgMS0yIDJIN2EyIDIgMCAwIDEtMi0yVjZtNSA0djdtNC03djciLz48L3N2Zz4="); background-repeat: no-repeat; background-position: center; background-size: contain; cursor: pointer; }
+.rx-upload-block { margin-top: 32rpx; }
+.rx-upload-title { font-size: 30rpx; color: #5a554c; margin-bottom: 20rpx; }
+.rx-upload-box { width: 356rpx; height: 356rpx; border: 2rpx dashed #d9d9d9; border-radius: 12rpx; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.rx-upload-plus { font-size: 64rpx; color: #8c939d; line-height: 1; font-weight: 300; }
+.rx-upload-img { width: 100%; height: 100%; }
 .rx-submit-row { display: flex; justify-content: flex-end; margin-top: 12rpx; }
 .rx-submit {
   background: #307a53; color: #fff; font-size: 28rpx;

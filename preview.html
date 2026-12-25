@@ -229,6 +229,12 @@
   .ri-efftag.on { background:#3f7fd1; color:#fff; }
   .ri-eff-input { font-size:12px; color:#3a3630; height:28px; line-height:28px; padding:0 8px; border:1px solid #d8d1bf; border-radius:4px; width:150px; box-sizing:border-box; }
   .ri-trash { display:inline-block; width:18px; height:18px; flex-shrink:0; background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYjA0YTNhIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTMgNmgxOE04IDZWNGg4djJtMyAwdjE0YTIgMiAwIDAgMS0yIDJIN2EyIDIgMCAwIDEtMi0yVjZtNSA0djdtNC03djciLz48L3N2Zz4="); background-repeat:no-repeat; background-position:center; background-size:contain; cursor:pointer; }
+  .rx-upload-block { margin-top:16px; }
+  .rx-upload-title { font-size:15px; color:#5a554c; margin-bottom:10px; }
+  .rx-upload-box { width:178px; height:178px; border:1px dashed #d9d9d9; border-radius:6px; display:flex; align-items:center; justify-content:center; overflow:hidden; cursor:pointer; }
+  .rx-upload-box:hover { border-color:#409EFF; }
+  .rx-upload-plus { font-size:32px; color:#8c939d; line-height:1; font-weight:300; }
+  .rx-upload-img { width:100%; height:100%; object-fit:cover; display:block; }
   .rx-submit-row { display:flex; justify-content:flex-end; margin-top:6px; }
   .rx-submit { background:#307a53; color:#fff; font-size:14px; padding:10px 36px; border-radius:5px; cursor:pointer; }
   .goods-mask { position:fixed; inset:0; z-index:50; background:rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; }
@@ -435,6 +441,15 @@
           <div id="rxItems"></div>
         </div>
 
+        <div class="rx-upload-block">
+          <div class="rx-upload-title">上传病历信息（线下就诊的历史处方、病历或报告单）</div>
+          <div class="rx-upload-box" onclick="document.getElementById('medImgFile').click()">
+            <img class="rx-upload-img" id="medImgPreview" style="display:none" alt="">
+            <span class="rx-upload-plus" id="medImgPlus">+</span>
+          </div>
+          <input type="file" id="medImgFile" accept="image/*" style="display:none" onchange="uploadMedImg(this)">
+        </div>
+
         <div class="rx-submit-row"><div class="rx-submit" id="rxSubmit" onclick="submitRx()">提交申请</div></div>
       </div>
 
@@ -474,6 +489,7 @@ const BASE = 'http://localhost:8081/wechat/tdzcf';
 let TOKEN = sessionStorage.getItem('tdzcf_token') || '';
 let USER  = JSON.parse(sessionStorage.getItem('tdzcf_user') || 'null');
 let DAYS  = 7;
+let MED_PICS = [];
 
 /* 未登录：只显示登录页；已登录：先向服务端验证 token，通过后显示应用 */
 /* Tpf 风格：随机分布的背景光点 */
@@ -953,6 +969,31 @@ function renderRxItems(){
     <div class="ri-effect">${(it.功效词||[]).map(w=>`<span class="ri-efftag${(it.功效选||[]).indexOf(w)>=0?' on':''}" onclick="toggleEff(${i},'${w.replace(/'/g,"\\'")}')">${w}</span>`).join('')}<input class="ri-eff-input" type="text" value="${it.诊断输入||''}" placeholder="添加诊断关键词" oninput="RX_ITEMS[${i}].诊断输入=this.value" onkeydown="if(event.keyCode===13){addDiag(${i});}" onblur="addDiag(${i});"></div>
     </div>`).join('');
 }
+async function uploadMedImg(input){
+  const f=input.files&&input.files[0];
+  if(!f) return;
+  const u=USER||{};
+  let orgno=String(u['机构系统码']||u['机构编号']||'').replace(/^0+(?=\d)/,'')||'3';
+  const fd=new FormData(); fd.append('file',f); fd.append('orgno',orgno);
+  const plus=document.getElementById('medImgPlus'), old=plus.textContent;
+  plus.textContent='上传中';
+  try{
+    const r=await fetch(BASE.replace(/\/tdzcf$/,'')+'/school/appUploadPhoto',{method:'POST',body:fd});
+    const res=await r.json();
+    if(res.code===200&&res.data&&res.data.imgurl){
+      MED_PICS=[{imgurl:res.data.imgurl,imgname:res.data.imgname||''}];
+      const img=document.getElementById('medImgPreview');
+      img.src=MED_PICS[0].imgurl; img.style.display='block'; plus.style.display='none';
+    } else { alert(res.msg||'上传失败'); }
+  }catch(e){ alert('上传失败：'+(e.message||e)); }
+  finally{ plus.textContent=old; input.value=''; }
+}
+function resetMedImg(){
+  MED_PICS=[];
+  const img=document.getElementById('medImgPreview'), plus=document.getElementById('medImgPlus');
+  if(img){ img.removeAttribute('src'); img.style.display='none'; }
+  if(plus){ plus.style.display='block'; }
+}
 async function submitRx(){
   const name=document.getElementById('rxName').value.trim();
   if(!name){ alert('请填写患者姓名'); return; }
@@ -968,8 +1009,8 @@ async function submitRx(){
     total:'', memo:v('rxMemo'), imgurl:'', askway:0, fvisit:1, diag:collectDiag() };
   const btn=document.getElementById('rxSubmit'); btn.textContent='提交中…';
   try{
-    const r=await api('/save',{bill,items:RX_ITEMS});
-    if(r.code===200){ alert('申请成功，处方编号：'+((r.data&&r.data.no)||'')); RX_ITEMS=[]; renderRxItems(); showView('home'); }
+    const r=await api('/save',{bill,items:RX_ITEMS,pics:MED_PICS});
+    if(r.code===200){ alert('申请成功，处方编号：'+((r.data&&r.data.no)||'')); RX_ITEMS=[]; renderRxItems(); resetMedImg(); showView('home'); }
     else alert(r.msg||'保存失败');
   }catch(e){ alert('提交失败：'+e.message); }
   finally{ btn.textContent='提交申请'; }
