@@ -235,6 +235,18 @@
   .rx-upload-box:hover { border-color:#409EFF; }
   .rx-upload-plus { font-size:32px; color:#8c939d; line-height:1; font-weight:300; }
   .rx-upload-img { width:100%; height:100%; object-fit:cover; display:block; }
+  /* 问诊信息（单选） */
+  .ask-card { padding:12px 16px 16px; }
+  .ask-head { display:flex; align-items:center; gap:10px; font-size:15px; font-weight:600; color:#3a352c; margin-bottom:10px; }
+  .ask-head::before { content:''; width:20px; height:1px; background:#d9d9d9; }
+  .ask-head::after { content:''; flex:1; height:1px; background:#e6e6e6; }
+  .ask-row { display:flex; align-items:center; margin:16px 0; }
+  .ask-label { font-size:15px; color:#5a554c; margin-right:28px; }
+  .ask-radio { display:flex; align-items:center; gap:7px; font-size:15px; color:#303133; margin-right:40px; cursor:pointer; }
+  .ask-radio.on { color:#ff6a00; }
+  .ask-dot { position:relative; width:17px; height:17px; border:2px solid #c0c4cc; border-radius:50%; background:#fff; box-sizing:border-box; display:inline-block; flex-shrink:0; }
+  .ask-dot.on { border-color:#ff6a00; }
+  .ask-dot.on::after { content:''; position:absolute; inset:3px; border-radius:50%; background:#ff6a00; }
   .rx-submit-row { display:flex; justify-content:flex-end; margin-top:6px; }
   .rx-submit { background:#307a53; color:#fff; font-size:14px; padding:10px 36px; border-radius:5px; cursor:pointer; }
   .goods-mask { position:fixed; inset:0; z-index:50; background:rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; }
@@ -447,6 +459,21 @@
               <span class="rx-upload-plus" id="medImgPlus">+</span>
             </div>
             <input type="file" id="medImgFile" accept="image/*" style="display:none" onchange="uploadMedImg(this)">
+          </div>
+        </div>
+
+        <!-- 问诊信息 -->
+        <div class="rx-card ask-card">
+          <div class="ask-head"><span>问诊信息</span></div>
+          <div class="ask-row">
+            <span class="ask-label">问诊方式：</span>
+            <span class="ask-radio on" id="askway0" onclick="setAskway(0)"><i class="ask-dot on"></i>在线问诊</span>
+            <span class="ask-radio" id="askway1" onclick="setAskway(1)"><i class="ask-dot"></i>视频问诊</span>
+          </div>
+          <div class="ask-row">
+            <span class="ask-label">是否复诊：</span>
+            <span class="ask-radio on" id="fvisit1" onclick="setFvisit(1)"><i class="ask-dot on"></i>是</span>
+            <span class="ask-radio" id="fvisit0" onclick="setFvisit(0)"><i class="ask-dot"></i>否</span>
           </div>
         </div>
 
@@ -668,6 +695,15 @@ function goWorkbench(el){
 /* ====== 处方申请 ====== */
 let RX_ITEMS = [];
 let PRE_TYPE = 1, SEX = 1, SIX = 1;   // SIX: 1=6岁及以上(默认) 0=6岁以下
+let ASKWAY = 0, FVISIT = 1;           // ASKWAY: 0=在线问诊 1=视频问诊；FVISIT: 1=是 0=否
+function syncAsk(){
+  [['askway0',ASKWAY===0],['askway1',ASKWAY===1],['fvisit1',FVISIT===1],['fvisit0',FVISIT===0]].forEach(([id,on])=>{
+    const e=document.getElementById(id); if(!e) return;
+    e.classList.toggle('on',on); const d=e.querySelector('.ask-dot'); if(d) d.classList.toggle('on',on);
+  });
+}
+function setAskway(v){ ASKWAY=v; syncAsk(); }
+function setFvisit(v){ FVISIT=v; syncAsk(); }
 let DICT_CATEGORY='主诉', DICT_PICKED=[], DICT_LIST=[], DICT_MAX=5;
 function setPreType(v,el){
   if(PRE_TYPE===v) return;
@@ -1006,11 +1042,11 @@ async function submitRx(){
     guardianidno:SIX===0?v('rxGuardianIdno'):'', guardianph:SIX===0?v('rxGuardianPh'):'',
     addr:v('rxAddr'), tell:SIX===1?v('rxTel'):'',
     allergy:v('rxAllergy')||'无过敏史',
-    total:'', memo:v('rxMemo'), imgurl:'', askway:0, fvisit:1, diag:collectDiag() };
+    total:'', memo:v('rxMemo'), imgurl:'', askway:ASKWAY, fvisit:FVISIT, diag:collectDiag() };
   const btn=document.getElementById('rxSubmit'); btn.textContent='提交中…';
   try{
     const r=await api('/save',{bill,items:RX_ITEMS,pics:MED_PICS});
-    if(r.code===200){ alert('申请成功，处方编号：'+((r.data&&r.data.no)||'')); RX_ITEMS=[]; renderRxItems(); resetMedImg(); showView('home'); }
+    if(r.code===200){ alert('申请成功，处方编号：'+((r.data&&r.data.no)||'')); RX_ITEMS=[]; renderRxItems(); resetMedImg(); ASKWAY=0; FVISIT=1; syncAsk(); showView('home'); }
     else alert(r.msg||'保存失败');
   }catch(e){ alert('提交失败：'+e.message); }
   finally{ btn.textContent='提交申请'; }

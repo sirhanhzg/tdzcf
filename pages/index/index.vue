@@ -275,6 +275,29 @@
             </view>
           </view>
 
+          <!-- 问诊信息 -->
+          <view class="rx-card ask-card">
+            <view class="ask-head"><text>问诊信息</text></view>
+            <view class="ask-row">
+              <text class="ask-label">问诊方式：</text>
+              <view class="ask-radio" :class="{ on: rxForm.askway === 0 }" @click="rxForm.askway = 0">
+                <text class="ask-dot" :class="{ on: rxForm.askway === 0 }"></text>在线问诊
+              </view>
+              <view class="ask-radio" :class="{ on: rxForm.askway === 1 }" @click="rxForm.askway = 1">
+                <text class="ask-dot" :class="{ on: rxForm.askway === 1 }"></text>视频问诊
+              </view>
+            </view>
+            <view class="ask-row">
+              <text class="ask-label">是否复诊：</text>
+              <view class="ask-radio" :class="{ on: rxForm.fvisit === 1 }" @click="rxForm.fvisit = 1">
+                <text class="ask-dot" :class="{ on: rxForm.fvisit === 1 }"></text>是
+              </view>
+              <view class="ask-radio" :class="{ on: rxForm.fvisit === 0 }" @click="rxForm.fvisit = 0">
+                <text class="ask-dot" :class="{ on: rxForm.fvisit === 0 }"></text>否
+              </view>
+            </view>
+          </view>
+
           <view class="rx-submit-row">
             <view class="rx-submit" :class="{ disabled: rxSaving }" @click="submitRx">{{ rxSaving ? '提交中…' : '提交申请' }}</view>
           </view>
@@ -886,6 +909,7 @@ export default {
     resetRxForm() {
       this.rxItems = []
       this.rxForm.six = 1; this.rxForm.preType = 1; this.rxForm.sex = 1
+      this.rxForm.askway = 0; this.rxForm.fvisit = 1
       this.rxForm.name = ''; this.rxForm.oldyear = ''; this.rxForm.oldmth = ''; this.rxForm.wht = ''
       this.rxForm.guardian = ''; this.rxForm.guardianidno = ''; this.rxForm.guardianph = ''
       this.rxForm.tell = ''; this.rxForm.idno = ''; this.rxForm.addr = ''
@@ -1228,6 +1252,21 @@ export default {
 .rx-upload-box { width: 356rpx; height: 356rpx; border: 2rpx dashed #d9d9d9; border-radius: 12rpx; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .rx-upload-plus { font-size: 64rpx; color: #8c939d; line-height: 1; font-weight: 300; }
 .rx-upload-img { width: 100%; height: 100%; }
+/* 问诊信息（单选） */
+.ask-card { padding: 24rpx 32rpx 32rpx; }
+.ask-head { display: flex; align-items: center; gap: 20rpx; font-size: 30rpx; font-weight: 600; color: #3a352c; margin-bottom: 20rpx; }
+.ask-head::before { content: ''; width: 40rpx; height: 2rpx; background: #d9d9d9; }
+.ask-head::after { content: ''; flex: 1; height: 2rpx; background: #e6e6e6; }
+.ask-row { display: flex; align-items: center; margin: 32rpx 0; }
+.ask-label { font-size: 30rpx; color: #5a554c; margin-right: 56rpx; }
+.ask-radio { display: flex; align-items: center; gap: 14rpx; font-size: 30rpx; color: #303133; margin-right: 80rpx; }
+.ask-radio.on { color: #ff6a00; }
+.ask-dot {
+  width: 34rpx; height: 34rpx; border: 4rpx solid #c0c4cc; border-radius: 50%;
+  background: #fff; box-sizing: border-box; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.ask-dot.on { border-color: #ff6a00; }
+.ask-dot.on::after { content: ''; width: 14rpx; height: 14rpx; border-radius: 50%; background: #ff6a00; }
 .rx-submit-row { display: flex; justify-content: flex-end; margin-top: 12rpx; }
 .rx-submit {
   background: #307a53; color: #fff; font-size: 28rpx;
