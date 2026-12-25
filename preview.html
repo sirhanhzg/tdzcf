@@ -229,7 +229,7 @@
   .ri-efftag.on { background:#3f7fd1; color:#fff; }
   .ri-eff-input { font-size:12px; color:#3a3630; height:28px; line-height:28px; padding:0 8px; border:1px solid #d8d1bf; border-radius:4px; width:150px; box-sizing:border-box; }
   .ri-trash { display:inline-block; width:18px; height:18px; flex-shrink:0; background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYjA0YTNhIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTMgNmgxOE04IDZWNGg4djJtMyAwdjE0YTIgMiAwIDAgMS0yIDJIN2EyIDIgMCAwIDEtMi0yVjZtNSA0djdtNC03djciLz48L3N2Zz4="); background-repeat:no-repeat; background-position:center; background-size:contain; cursor:pointer; }
-  .rx-upload-block { margin-top:16px; }
+  .rx-upload-block { margin-top:12px; }
   .rx-upload-title { font-size:15px; color:#5a554c; margin-bottom:10px; }
   .rx-upload-box { width:178px; height:178px; border:1px dashed #d9d9d9; border-radius:6px; display:flex; align-items:center; justify-content:center; overflow:hidden; cursor:pointer; }
   .rx-upload-box:hover { border-color:#409EFF; }
@@ -439,15 +439,15 @@
           </div>
           <div class="rx-empty" id="rxEmpty">暂无药品，请在上方输入条码/名称/助记码选择，或点击"常用选择"</div>
           <div id="rxItems"></div>
-        </div>
 
-        <div class="rx-upload-block">
-          <div class="rx-upload-title">上传病历信息（线下就诊的历史处方、病历或报告单）</div>
-          <div class="rx-upload-box" onclick="document.getElementById('medImgFile').click()">
-            <img class="rx-upload-img" id="medImgPreview" style="display:none" alt="">
-            <span class="rx-upload-plus" id="medImgPlus">+</span>
+          <div class="rx-upload-block">
+            <div class="rx-upload-title">上传病历信息（线下就诊的历史处方、病历或报告单）</div>
+            <div class="rx-upload-box" onclick="document.getElementById('medImgFile').click()">
+              <img class="rx-upload-img" id="medImgPreview" style="display:none" alt="">
+              <span class="rx-upload-plus" id="medImgPlus">+</span>
+            </div>
+            <input type="file" id="medImgFile" accept="image/*" style="display:none" onchange="uploadMedImg(this)">
           </div>
-          <input type="file" id="medImgFile" accept="image/*" style="display:none" onchange="uploadMedImg(this)">
         </div>
 
         <div class="rx-submit-row"><div class="rx-submit" id="rxSubmit" onclick="submitRx()">提交申请</div></div>

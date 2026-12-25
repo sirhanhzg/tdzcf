@@ -265,13 +265,13 @@
                        @confirm="addDiag(idx)" @blur="addDiag(idx)" />
               </view>
             </view>
-          </view>
 
-          <view class="rx-upload-block">
-            <view class="rx-upload-title">上传病历信息（线下就诊的历史处方、病历或报告单）</view>
-            <view class="rx-upload-box" @click="chooseMedicalImg">
-              <image v-if="medicalPics.length" class="rx-upload-img" :src="medicalPics[0].imgurl" mode="aspectFill"></image>
-              <text v-else class="rx-upload-plus">+</text>
+            <view class="rx-upload-block">
+              <view class="rx-upload-title">上传病历信息（线下就诊的历史处方、病历或报告单）</view>
+              <view class="rx-upload-box" @click="chooseMedicalImg">
+                <image v-if="medicalPics.length" class="rx-upload-img" :src="medicalPics[0].imgurl" mode="aspectFill"></image>
+                <text v-else class="rx-upload-plus">+</text>
+              </view>
             </view>
           </view>
 
@@ -1223,7 +1223,7 @@ export default {
 .ri-efftag.on { background: #3f7fd1; color: #fff; }
 .ri-eff-input { font-size: 24rpx; color: #3a3630; height: 56rpx; line-height: 56rpx; padding: 0 16rpx; border: 1rpx solid #d8d1bf; border-radius: 8rpx; width: 280rpx; }
 .ri-trash { width: 36rpx; height: 36rpx; flex-shrink: 0; background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYjA0YTNhIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTMgNmgxOE04IDZWNGg4djJtMyAwdjE0YTIgMiAwIDAgMS0yIDJIN2EyIDIgMCAwIDEtMi0yVjZtNSA0djdtNC03djciLz48L3N2Zz4="); background-repeat: no-repeat; background-position: center; background-size: contain; cursor: pointer; }
-.rx-upload-block { margin-top: 32rpx; }
+.rx-upload-block { margin-top: 24rpx; }
 .rx-upload-title { font-size: 30rpx; color: #5a554c; margin-bottom: 20rpx; }
 .rx-upload-box { width: 356rpx; height: 356rpx; border: 2rpx dashed #d9d9d9; border-radius: 12rpx; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .rx-upload-plus { font-size: 64rpx; color: #8c939d; line-height: 1; font-weight: 300; }
