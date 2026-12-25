@@ -403,9 +403,24 @@
                 <view class="dp-field"><text class="dp-label">手机</text><input class="rx-input" v-model="docForm.ph" /></view>
                 <view class="dp-field"><text class="dp-label">密码</text><input class="rx-input" v-model="docForm.pwd" /></view>
                 <view class="dp-field full"><text class="dp-label">简介</text><input class="rx-input" v-model="docForm.intro" /></view>
-                <view class="dp-field full"><text class="dp-label">照片</text><input class="rx-input" v-model="docForm.headimgurl" placeholder="图片链接" /></view>
-                <view class="dp-field full"><text class="dp-label">资格证书</text><input class="rx-input" v-model="docForm.zgcerturl" placeholder="图片链接" /></view>
-                <view class="dp-field full"><text class="dp-label">执业证书</text><input class="rx-input" v-model="docForm.zycerturl" placeholder="图片链接" /></view>
+                <view class="dp-field full"><text class="dp-label">照片</text>
+                  <view class="dp-upload" @click="chooseDoctorImg('headimgurl')">
+                    <image v-if="docForm.headimgurl" class="dp-upload-img" :src="docForm.headimgurl" mode="aspectFill"></image>
+                    <text v-else class="dp-upload-plus">+</text>
+                  </view>
+                </view>
+                <view class="dp-field full"><text class="dp-label">资格证书</text>
+                  <view class="dp-upload" @click="chooseDoctorImg('zgcerturl')">
+                    <image v-if="docForm.zgcerturl" class="dp-upload-img" :src="docForm.zgcerturl" mode="aspectFill"></image>
+                    <text v-else class="dp-upload-plus">+</text>
+                  </view>
+                </view>
+                <view class="dp-field full"><text class="dp-label">执业证书</text>
+                  <view class="dp-upload" @click="chooseDoctorImg('zycerturl')">
+                    <image v-if="docForm.zycerturl" class="dp-upload-img" :src="docForm.zycerturl" mode="aspectFill"></image>
+                    <text v-else class="dp-upload-plus">+</text>
+                  </view>
+                </view>
                 <view class="dp-field full"><text class="dp-label">注册机构</text><input class="rx-input" v-model="docForm.regplace" /></view>
                 <view class="dp-field full"><text class="dp-label">禁用</text>
                   <view class="rx-row inline">
@@ -414,6 +429,12 @@
                   </view>
                 </view>
                 <view class="dp-field full"><text class="dp-label">备注</text><input class="rx-input" v-model="docForm.memo" /></view>
+                <block v-if="docForm.no">
+                  <view class="dp-field"><text class="dp-label">建档时间</text><text class="dp-val">{{ docForm.mdate }}</text></view>
+                  <view class="dp-field"><text class="dp-label">修改时间</text><text class="dp-val">{{ docForm.modifydate }}</text></view>
+                  <view class="dp-field"><text class="dp-label">建档人</text><text class="dp-val">{{ docForm.makerno }}</text></view>
+                  <view class="dp-field"><text class="dp-label">修改人</text><text class="dp-val">{{ docForm.modifierno }}</text></view>
+                </block>
               </view>
             </scroll-view>
             <view class="dict-foot">
@@ -469,11 +490,9 @@ export default {
       docCols: [
         { key: '编号', label: '编号' }, { key: '姓名', label: '姓名' }, { key: '性别', label: '性别' },
         { key: '身份证号', label: '身份证号' }, { key: '住址', label: '住址' }, { key: '手机', label: '手机' },
-        { key: '简介', label: '简介' }, { key: '注册机构', label: '注册机构' }, { key: '禁用', label: '禁用' },
-        { key: '建档时间', label: '建档时间' }, { key: '修改时间', label: '修改时间' },
-        { key: '建档人', label: '建档人' }, { key: '修改人', label: '修改人' }, { key: '系统码', label: '系统码' }
+        { key: '注册机构', label: '注册机构' }, { key: '禁用', label: '禁用' }
       ],
-      docForm: { no: 0, name: '', sex: 1, idno: '', addr: '', ph: '', pwd: '', intro: '', headimgurl: '', zgcerturl: '', zycerturl: '', regplace: '', fbd: 0, memo: '' },
+      docForm: { no: 0, name: '', sex: 1, idno: '', addr: '', ph: '', pwd: '', intro: '', headimgurl: '', zgcerturl: '', zycerturl: '', regplace: '', fbd: 0, memo: '', mdate: '', modifydate: '', makerno: '', modifierno: '' },
       // 处方申请-患者信息（对应 save_b_rx 的 bill 参数）
       rxForm: {
         preType: 1,       // 药品类型：1 西/中成药 2 中药 -> msort
@@ -659,7 +678,6 @@ export default {
       const v = row[key]
       if (v === null || v === undefined) return ''
       if (key === '禁用') return v === true || v === 1 || v === 'true' || v === '√' ? '是' : '否'
-      if (key === '建档时间' || key === '修改时间') return String(v).substring(0, 16)
       return String(v)
     },
     loadDoctors() {
@@ -687,19 +705,59 @@ export default {
           zycerturl: row['执业证书'] || '',
           regplace: row['注册机构'] || '',
           fbd: b(row['禁用']),
-          memo: ''
+          memo: '',
+          mdate: row['建档时间'] || '',
+          modifydate: row['修改时间'] || '',
+          makerno: row['建档人'] || '',
+          modifierno: row['修改人'] || ''
         }
       } else {
-        this.docForm = { no: 0, name: '', sex: 1, idno: '', addr: '', ph: '', pwd: '', intro: '', headimgurl: '', zgcerturl: '', zycerturl: '', regplace: '', fbd: 0, memo: '' }
+        this.docForm = { no: 0, name: '', sex: 1, idno: '', addr: '', ph: '', pwd: '', intro: '', headimgurl: '', zgcerturl: '', zycerturl: '', regplace: '', fbd: 0, memo: '', mdate: '', modifydate: '', makerno: '', modifierno: '' }
       }
       this.doctorPanel = true
     },
     closeDoctorEdit() { this.doctorPanel = false },
+    chooseDoctorImg(key) {
+      const u = getUser() || {}
+      let orgno = String(u['机构系统码'] || u['机构编号'] || '').replace(/^0+(?=\d)/, '')
+      if (!orgno) orgno = '3'
+      uni.chooseImage({
+        count: 1,
+        success: (res) => {
+          const path = res.tempFilePaths && res.tempFilePaths[0]
+          if (!path) return
+          uni.showLoading({ title: '上传中' })
+          uni.uploadFile({
+            url: BASE_URL + '/school/appUploadPhoto',
+            filePath: path,
+            name: 'file',
+            formData: { orgno },
+            success: (up) => {
+              let body = {}
+              try { body = JSON.parse(up.data) } catch (e) {}
+              if (body.code === 200 && body.data && body.data.imgurl) {
+                this.docForm[key] = body.data.imgurl
+                uni.showToast({ title: '上传成功', icon: 'none' })
+              } else {
+                uni.showToast({ title: body.msg || '上传失败', icon: 'none' })
+              }
+            },
+            fail: () => uni.showToast({ title: '上传失败', icon: 'none' }),
+            complete: () => uni.hideLoading()
+          })
+        }
+      })
+    },
     submitDoctor() {
       if (!this.docForm.name || !String(this.docForm.name).trim()) {
         uni.showToast({ icon: 'none', title: '请填写姓名' }); return
       }
-      saveDoctor(Object.assign({}, this.docForm, { py: '' })).then((res) => {
+      const f = this.docForm
+      saveDoctor({
+        no: f.no, name: f.name, py: '', sex: f.sex, idno: f.idno, addr: f.addr, ph: f.ph,
+        pwd: f.pwd, intro: f.intro, headimgurl: f.headimgurl, zgcerturl: f.zgcerturl,
+        zycerturl: f.zycerturl, regplace: f.regplace, fbd: f.fbd, memo: f.memo
+      }).then((res) => {
         if (res.code === 200) {
           this.doctorPanel = false
           uni.showToast({ icon: 'none', title: '保存成功' })
@@ -1483,6 +1541,10 @@ export default {
 .dp-field { width: calc((100% - 28rpx) / 3); display: flex; align-items: center; }
 .dp-field.full { width: 100%; }
 .dp-label { width: 180rpx; flex-shrink: 0; font-size: 26rpx; color: #4a463e; text-align: right; margin-right: 16rpx; }
+.dp-val { flex: 1; font-size: 26rpx; color: #7d7563; }
+.dp-upload { width: 112rpx; height: 112rpx; border: 2rpx dashed #d9d9d9; border-radius: 8rpx; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.dp-upload-img { width: 100%; height: 100%; }
+.dp-upload-plus { font-size: 44rpx; color: #8c939d; line-height: 1; font-weight: 300; }
 
 @media (max-width: 900px) {
   .date-con { display: none; }

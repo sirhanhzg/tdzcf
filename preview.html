@@ -209,6 +209,11 @@
   .dp-field { width:calc((100% - 14px) / 3); display:flex; align-items:center; }
   .dp-field.full { width:100%; }
   .dp-label { width:90px; flex-shrink:0; font-size:13px; color:#4a463e; text-align:right; margin-right:8px; }
+  .dp-val { flex:1; font-size:13px; color:#7d7563; }
+  .dp-upload { width:56px; height:56px; border:1px dashed #d9d9d9; border-radius:4px; display:flex; align-items:center; justify-content:center; overflow:hidden; cursor:pointer; }
+  .dp-upload:hover { border-color:#409EFF; }
+  .dp-upload-img { width:100%; height:100%; object-fit:cover; display:block; }
+  .dp-upload-plus { font-size:22px; color:#8c939d; line-height:1; font-weight:300; }
   .rx-add-btn { font-size:13px; color:#fff; background:#307a53; padding:5px 13px; border-radius:4px; cursor:pointer; }
   .rx-empty { font-size:13px; color:#a89f8c; padding:12px 0; text-align:center; }
   /* 药品查询框 + 下拉（与姓名一致风格） */
@@ -543,9 +548,27 @@
               <div class="dp-field"><span class="dp-label">手机</span><input class="rx-input" id="dfPh"></div>
               <div class="dp-field"><span class="dp-label">密码</span><input class="rx-input" id="dfPwd"></div>
               <div class="dp-field full"><span class="dp-label">简介</span><input class="rx-input" id="dfIntro"></div>
-              <div class="dp-field full"><span class="dp-label">照片</span><input class="rx-input" id="dfHeadimgurl" placeholder="图片链接"></div>
-              <div class="dp-field full"><span class="dp-label">资格证书</span><input class="rx-input" id="dfZgcerturl" placeholder="图片链接"></div>
-              <div class="dp-field full"><span class="dp-label">执业证书</span><input class="rx-input" id="dfZycerturl" placeholder="图片链接"></div>
+              <div class="dp-field full"><span class="dp-label">照片</span>
+                <div class="dp-upload" onclick="document.getElementById('dfImgHead').click()">
+                  <img class="dp-upload-img" id="dfHeadimgurlImg" style="display:none" alt="">
+                  <span class="dp-upload-plus" id="dfHeadimgurlPlus">+</span>
+                </div>
+                <input type="file" id="dfImgHead" accept="image/*" style="display:none" onchange="uploadDoctorImg(this,'headimgurl')">
+              </div>
+              <div class="dp-field full"><span class="dp-label">资格证书</span>
+                <div class="dp-upload" onclick="document.getElementById('dfImgZgcert').click()">
+                  <img class="dp-upload-img" id="dfZgcerturlImg" style="display:none" alt="">
+                  <span class="dp-upload-plus" id="dfZgcerturlPlus">+</span>
+                </div>
+                <input type="file" id="dfImgZgcert" accept="image/*" style="display:none" onchange="uploadDoctorImg(this,'zgcerturl')">
+              </div>
+              <div class="dp-field full"><span class="dp-label">执业证书</span>
+                <div class="dp-upload" onclick="document.getElementById('dfImgZycert').click()">
+                  <img class="dp-upload-img" id="dfZycerturlImg" style="display:none" alt="">
+                  <span class="dp-upload-plus" id="dfZycerturlPlus">+</span>
+                </div>
+                <input type="file" id="dfImgZycert" accept="image/*" style="display:none" onchange="uploadDoctorImg(this,'zycerturl')">
+              </div>
               <div class="dp-field full"><span class="dp-label">注册机构</span><input class="rx-input" id="dfRegplace"></div>
               <div class="dp-field full"><span class="dp-label">禁用</span>
                 <div class="rx-row inline">
@@ -554,6 +577,12 @@
                 </div>
               </div>
               <div class="dp-field full"><span class="dp-label">备注</span><input class="rx-input" id="dfMemo"></div>
+              <div id="docInfoRow" style="display:none; width:100%; flex-wrap:wrap; gap:10px 14px;">
+                <div class="dp-field"><span class="dp-label">建档时间</span><span class="dp-val" id="dfMdate"></span></div>
+                <div class="dp-field"><span class="dp-label">修改时间</span><span class="dp-val" id="dfModifydate"></span></div>
+                <div class="dp-field"><span class="dp-label">建档人</span><span class="dp-val" id="dfMakerno"></span></div>
+                <div class="dp-field"><span class="dp-label">修改人</span><span class="dp-val" id="dfModifierno"></span></div>
+              </div>
             </div>
           </div>
           <div class="dict-foot"><span class="dict-cancel" onclick="closeDoctorEdit()">取消</span><span class="dict-ok" onclick="submitDoctor()">保存</span></div>
@@ -778,16 +807,43 @@ function goWorkbench(el){
 /* ====== 审方管理·医师管理 ====== */
 const DOC_COLS = [
   ['编号','编号'],['姓名','姓名'],['性别','性别'],['身份证号','身份证号'],['住址','住址'],['手机','手机'],
-  ['简介','简介'],['注册机构','注册机构'],['禁用','禁用'],['建档时间','建档时间'],['修改时间','修改时间'],
-  ['建档人','建档人'],['修改人','修改人'],['系统码','系统码']
+  ['注册机构','注册机构'],['禁用','禁用']
 ];
 let DOCTOR_LIST = [], DOC_NO = 0, DOC_SEX = 1, DOC_FBD = 0;
+let DOC_IMGS = { headimgurl:'', zgcerturl:'', zycerturl:'' };
+const DOC_IMG_IDS = {
+  headimgurl:['dfHeadimgurlImg','dfHeadimgurlPlus'],
+  zgcerturl:['dfZgcerturlImg','dfZgcerturlPlus'],
+  zycerturl:['dfZycerturlImg','dfZycerturlPlus']
+};
 function docVal(r,k){
   const v=r[k];
   if(v===null||v===undefined) return '';
   if(k==='禁用') return (v===true||v===1||v==='true'||v==='√')?'是':'否';
-  if(k==='建档时间'||k==='修改时间') return String(v).substring(0,16);
   return String(v);
+}
+function setDocImg(key,url){
+  DOC_IMGS[key]=url||'';
+  const ids=DOC_IMG_IDS[key]; if(!ids) return;
+  const img=document.getElementById(ids[0]), plus=document.getElementById(ids[1]);
+  if(img){ if(url){ img.src=url; img.style.display='block'; } else { img.removeAttribute('src'); img.style.display='none'; } }
+  if(plus) plus.style.display=url?'none':'block';
+}
+async function uploadDoctorImg(input,key){
+  const f=input.files&&input.files[0];
+  if(!f) return;
+  const u=USER||{};
+  let orgno=String(u['机构系统码']||u['机构编号']||'').replace(/^0+(?=\d)/,'')||'3';
+  const fd=new FormData(); fd.append('file',f); fd.append('orgno',orgno);
+  const plus=document.getElementById(DOC_IMG_IDS[key][1]), old=plus?plus.textContent:'+';
+  if(plus) plus.textContent='上传中';
+  try{
+    const r=await fetch(BASE.replace(/\/tdzcf$/,'')+'/school/appUploadPhoto',{method:'POST',body:fd});
+    const res=await r.json();
+    if(res.code===200&&res.data&&res.data.imgurl){ setDocImg(key,res.data.imgurl); }
+    else alert(res.msg||'上传失败');
+  }catch(e){ alert('上传失败：'+(e.message||e)); }
+  finally{ if(plus) plus.textContent=old; input.value=''; }
 }
 function escHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function renderDoctors(){
@@ -827,11 +883,16 @@ function openDoctorEdit(i){
   document.getElementById('dfPh').value=r?(r['手机']||''):'';
   document.getElementById('dfPwd').value=r?(r['密码']||''):'';
   document.getElementById('dfIntro').value=r?(r['简介']||''):'';
-  document.getElementById('dfHeadimgurl').value=r?(r['照片']||''):'';
-  document.getElementById('dfZgcerturl').value=r?(r['资格证书']||''):'';
-  document.getElementById('dfZycerturl').value=r?(r['执业证书']||''):'';
+  setDocImg('headimgurl', r?(r['照片']||''):'');
+  setDocImg('zgcerturl', r?(r['资格证书']||''):'');
+  setDocImg('zycerturl', r?(r['执业证书']||''):'');
   document.getElementById('dfRegplace').value=r?(r['注册机构']||''):'';
   document.getElementById('dfMemo').value='';
+  document.getElementById('dfMdate').textContent=r?(r['建档时间']||''):'';
+  document.getElementById('dfModifydate').textContent=r?(r['修改时间']||''):'';
+  document.getElementById('dfMakerno').textContent=r?(r['建档人']||''):'';
+  document.getElementById('dfModifierno').textContent=r?(r['修改人']||''):'';
+  document.getElementById('docInfoRow').style.display=r?'flex':'none';
   setDocSex(r?(Number(r['性别'])===2?2:1):1);
   setDocFbd(r?b(r['禁用']):0);
   document.getElementById('doctorMask').style.display='flex';
@@ -841,8 +902,8 @@ async function submitDoctor(){
   const name=docField('dfName');
   if(!name){ alert('请填写姓名'); return; }
   const payload={ no:DOC_NO, name, py:'', sex:DOC_SEX, idno:docField('dfIdno'), addr:docField('dfAddr'), ph:docField('dfPh'),
-    pwd:docField('dfPwd'), intro:docField('dfIntro'), headimgurl:docField('dfHeadimgurl'), zgcerturl:docField('dfZgcerturl'),
-    zycerturl:docField('dfZycerturl'), regplace:docField('dfRegplace'), fbd:DOC_FBD, memo:docField('dfMemo') };
+    pwd:docField('dfPwd'), intro:docField('dfIntro'), headimgurl:DOC_IMGS.headimgurl, zgcerturl:DOC_IMGS.zgcerturl,
+    zycerturl:DOC_IMGS.zycerturl, regplace:docField('dfRegplace'), fbd:DOC_FBD, memo:docField('dfMemo') };
   try{
     const r=await api('/doctor/save',payload);
     if(r.code===200){ closeDoctorEdit(); alert('保存成功'); loadDoctors(); }
