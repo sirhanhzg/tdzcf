@@ -622,6 +622,14 @@
                 <div class="dp-field"><span class="dp-label">手机</span><input class="rx-input" id="dfPh"></div>
                 <div class="dp-field"><span class="dp-label">密码</span><input class="rx-input" id="dfPwd"></div>
               </div>
+              <div class="dp-row">
+                <div class="dp-field full"><span class="dp-label">岗位</span>
+                  <div class="rx-row inline">
+                    <span class="rx-radio sm dot" id="dfPst1" onclick="setDocPst('医生')"><i class="rx-dot"></i>医生</span>
+                    <span class="rx-radio sm dot" id="dfPst2" onclick="setDocPst('调配')"><i class="rx-dot"></i>调配</span>
+                  </div>
+                </div>
+              </div>
               <div class="dp-field full"><span class="dp-label">简介</span><textarea class="dp-textarea" id="dfIntro"></textarea></div>
               <div class="dp-row dp-img-row">
                 <div class="dp-field"><span class="dp-label">照片</span>
@@ -1181,9 +1189,9 @@ async function loadRxManage(){
 /* ====== 审方管理·医师管理 ====== */
 const DOC_COLS = [
   ['编号','编号'],['姓名','姓名'],['性别','性别'],['身份证号','身份证号'],['住址','住址'],['手机','手机'],
-  ['注册机构','注册机构'],['禁用','禁用']
+  ['岗位','岗位'],['注册机构','注册机构'],['禁用','禁用']
 ];
-let DOCTOR_LIST = [], DOC_NO = 0, DOC_SEX = 1, DOC_FBD = 0;
+let DOCTOR_LIST = [], DOC_NO = 0, DOC_SEX = 1, DOC_FBD = 0, DOC_PST = '';
 let DOC_IMGS = { headimgurl:'', zgcerturl:'', zycerturl:'', signimgurl:'' };
 const DOC_IMG_IDS = {
   headimgurl:['dfHeadimgurlImg','dfHeadimgurlPlus'],
@@ -1252,6 +1260,7 @@ function setDocRadio(ids,onIdx){
 }
 function setDocSex(v){ DOC_SEX=v; setDocRadio(['dfSex1','dfSex2'], v===1?0:1); }
 function setDocFbd(v){ DOC_FBD=v; setDocRadio(['dfFbd0','dfFbd1'], v===0?0:1); }
+function setDocPst(v){ DOC_PST=v||''; setDocRadio(['dfPst1','dfPst2'], v==='医生'?0:(v==='调配'?1:-1)); }
 function docField(id){ const e=document.getElementById(id); return e?e.value.trim():''; }
 function openDoctorEdit(i){
   const r=(i===null||i===undefined)?null:DOCTOR_LIST[i];
@@ -1278,6 +1287,7 @@ function openDoctorEdit(i){
   document.getElementById('docInfoRow2').style.display=r?'flex':'none';
   setDocSex(r?(Number(r['性别'])===2?2:1):1);
   setDocFbd(r?b(r['禁用']):0);
+  setDocPst(r?r['岗位']:'');
   document.getElementById('doctorMask').style.display='flex';
   setTimeout(function(){ document.getElementById('dfName').focus(); }, 0);
 }
@@ -1354,11 +1364,11 @@ async function submitDoctor(){
   const idno=docField('dfIdno');
   const ph=docField('dfPh');
   const pwd=docField('dfPwd');
-  for(const [v,tip] of [[name,'请填写姓名'],[idno,'请填写身份证号'],[ph,'请填写手机'],[pwd,'请填写密码']]){
+  for(const [v,tip] of [[name,'请填写姓名'],[idno,'请填写身份证号'],[ph,'请填写手机'],[pwd,'请填写密码'],[DOC_PST,'请选择岗位']]){
     if(!v){ alert(tip); return; }
   }
   const payload={ no:DOC_NO, name, py:'', sex:DOC_SEX, idno, addr:docField('dfAddr'), ph,
-    pwd, intro:docField('dfIntro'), headimgurl:DOC_IMGS.headimgurl, zgcerturl:DOC_IMGS.zgcerturl,
+    pwd, pst:DOC_PST, intro:docField('dfIntro'), headimgurl:DOC_IMGS.headimgurl, zgcerturl:DOC_IMGS.zgcerturl,
     zycerturl:DOC_IMGS.zycerturl, signimgurl:DOC_IMGS.signimgurl, regplace:docField('dfRegplace'), fbd:DOC_FBD, memo:docField('dfMemo') };
   try{
     const r=await api('/doctor/save',payload);

@@ -466,6 +466,14 @@
                   <view class="dp-field"><text class="dp-label">手机</text><input class="rx-input" v-model="docForm.ph" /></view>
                   <view class="dp-field"><text class="dp-label">密码</text><input class="rx-input" v-model="docForm.pwd" /></view>
                 </view>
+                <view class="dp-row">
+                  <view class="dp-field full"><text class="dp-label">岗位</text>
+                    <view class="rx-row inline">
+                      <view class="rx-radio sm dot" :class="{ on: docForm.pst === '医生' }" @click="docForm.pst = '医生'"><text class="rx-dot" :class="{ on: docForm.pst === '医生' }"></text>医生</view>
+                      <view class="rx-radio sm dot" :class="{ on: docForm.pst === '调配' }" @click="docForm.pst = '调配'"><text class="rx-dot" :class="{ on: docForm.pst === '调配' }"></text>调配</view>
+                    </view>
+                  </view>
+                </view>
                 <view class="dp-field full"><text class="dp-label">简介</text><textarea class="dp-textarea" v-model="docForm.intro" /></view>
                 <view class="dp-row dp-img-row">
                   <view class="dp-field"><text class="dp-label">照片</text>
@@ -736,9 +744,9 @@ export default {
       docCols: [
         { key: '编号', label: '编号' }, { key: '姓名', label: '姓名' }, { key: '性别', label: '性别' },
         { key: '身份证号', label: '身份证号' }, { key: '住址', label: '住址' }, { key: '手机', label: '手机' },
-        { key: '注册机构', label: '注册机构' }, { key: '禁用', label: '禁用' }
+        { key: '岗位', label: '岗位' }, { key: '注册机构', label: '注册机构' }, { key: '禁用', label: '禁用' }
       ],
-      docForm: { no: 0, name: '', sex: 1, idno: '', addr: '', ph: '', pwd: '', intro: '', headimgurl: '', zgcerturl: '', zycerturl: '', signimgurl: '', regplace: '', fbd: 0, memo: '', mdate: '', modifydate: '', makerno: '', modifierno: '' },
+      docForm: { no: 0, name: '', sex: 1, idno: '', addr: '', ph: '', pwd: '', pst: '', intro: '', headimgurl: '', zgcerturl: '', zycerturl: '', signimgurl: '', regplace: '', fbd: 0, memo: '', mdate: '', modifydate: '', makerno: '', modifierno: '' },
       // 处方申请-患者信息（对应 save_b_rx 的 bill 参数）
       rxForm: {
         preType: 1,       // 药品类型：1 西/中成药 2 中药 -> msort
@@ -1050,6 +1058,7 @@ export default {
           addr: row['住址'] || '',
           ph: row['手机'] || '',
           pwd: row['密码'] || '',
+          pst: row['岗位'] || '',
           intro: row['简介'] || '',
           headimgurl: row['照片'] || '',
           zgcerturl: row['资格证书'] || '',
@@ -1064,7 +1073,7 @@ export default {
           modifierno: row['修改人'] || ''
         }
       } else {
-        this.docForm = { no: 0, name: '', sex: 1, idno: '', addr: '', ph: '', pwd: '', intro: '', headimgurl: '', zgcerturl: '', zycerturl: '', signimgurl: '', regplace: '', fbd: 0, memo: '', mdate: '', modifydate: '', makerno: '', modifierno: '' }
+        this.docForm = { no: 0, name: '', sex: 1, idno: '', addr: '', ph: '', pwd: '', pst: '', intro: '', headimgurl: '', zgcerturl: '', zycerturl: '', signimgurl: '', regplace: '', fbd: 0, memo: '', mdate: '', modifydate: '', makerno: '', modifierno: '' }
       }
       this.docNameFocus = false
       this.doctorPanel = true
@@ -1364,7 +1373,7 @@ export default {
     },
     submitDoctor() {
       const f = this.docForm
-      const req = [['name', '请填写姓名'], ['idno', '请填写身份证号'], ['ph', '请填写手机'], ['pwd', '请填写密码']]
+      const req = [['name', '请填写姓名'], ['idno', '请填写身份证号'], ['ph', '请填写手机'], ['pwd', '请填写密码'], ['pst', '请选择岗位']]
       for (const [key, tip] of req) {
         if (!f[key] || !String(f[key]).trim()) {
           uni.showToast({ icon: 'none', title: tip }); return
@@ -1372,7 +1381,7 @@ export default {
       }
       saveDoctor({
         no: f.no, name: f.name, py: '', sex: f.sex, idno: f.idno, addr: f.addr, ph: f.ph,
-        pwd: f.pwd, intro: f.intro, headimgurl: f.headimgurl, zgcerturl: f.zgcerturl,
+        pwd: f.pwd, pst: f.pst, intro: f.intro, headimgurl: f.headimgurl, zgcerturl: f.zgcerturl,
         zycerturl: f.zycerturl, signimgurl: f.signimgurl, regplace: f.regplace, fbd: f.fbd, memo: f.memo
       }).then((res) => {
         if (res.code === 200) {
