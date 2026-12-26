@@ -759,8 +759,8 @@ export default {
         // 处方列表暂未构建，停留首页并提示（后续模块实现）
         this.currentView = 'home'
         uni.showToast({ icon: 'none', title: '处方列表模块构建中' })
-      } else if (gi === 3 && (ci === 0 || child === '处方管理')) {
-        // 审方管理(组3) -> 处方管理
+      } else if (child === '处方管理' || (gi === 3 && ci === 0)) {
+        // 普通用户：电子处方(组0)->处方管理，仅本 orgno；医师：审方管理(组3)->处方管理，b_rxv 全量
         this.currentView = 'rxManage'
         this.loadRxManage()
       } else if (gi === 3 && (ci === 1 || child === '医师管理')) {
