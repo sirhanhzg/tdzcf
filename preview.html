@@ -194,7 +194,27 @@
   .doctor-manage { padding:10px 20px 30px; }
   .dm-toolbar { display:flex; align-items:center; gap:8px; margin-bottom:12px; }
   .rxm-status-row { flex-wrap:wrap; margin-bottom:12px; }
-  .rxm-table > .dm-tr > .dm-td:first-child { width:180px; min-width:180px; }
+  .rxm-list { min-width:970px; border-top:1px solid #ecebe8; }
+  .rxm-tr { display:flex; align-items:flex-start; border-bottom:1px solid #ecebe8; }
+  .rxm-th { background:#f8f8f6; color:#7d7563; font-weight:600; }
+  .rxm-td { padding:7px 5px; font-size:12px; line-height:1.45; color:#3a3630; white-space:pre-line; word-break:break-all; }
+  .rxm-th .rxm-td { white-space:nowrap; }
+  .rxm-td.col-org { flex:2.2; min-width:150px; }
+  .rxm-td.col-type { flex:1; min-width:70px; }
+  .rxm-td.col-patient { flex:1.1; min-width:80px; }
+  .rxm-td.col-complaint { flex:0.8; min-width:55px; }
+  .rxm-td.col-diag { flex:0.8; min-width:55px; }
+  .rxm-td.col-doctor { flex:0.8; min-width:55px; }
+  .rxm-td.col-pharmacist { flex:0.9; min-width:65px; }
+  .rxm-td.col-drugtype { flex:1; min-width:75px; }
+  .rxm-td.col-drug { flex:2.2; min-width:160px; }
+  .rxm-td.col-status { flex:0.8; min-width:55px; }
+  .rxm-td.col-date { flex:1.1; min-width:85px; }
+  .rxm-td.col-op { flex:none; width:60px; color:#1677ff; text-align:center; cursor:pointer; }
+  .rxm-detail-grid { display:flex; flex-direction:column; gap:8px; }
+  .rxm-detail-row { display:flex; align-items:flex-start; gap:8px; font-size:13px; }
+  .rxm-detail-label { width:100px; flex-shrink:0; text-align:right; color:#7d7563; }
+  .rxm-detail-val { flex:1; color:#3a3630; word-break:break-all; }
   .dm-search { flex:1; max-width:240px; }
   .dm-btn { padding:0 16px; height:36px; line-height:36px; font-size:13px; color:#4a463e; background:#f0eadb; border-radius:4px; cursor:pointer; white-space:nowrap; }
   .dm-btn.primary { background:#307a53; color:#fff; }
@@ -540,7 +560,7 @@
           </div>
           <div class="rx-row inline rxm-status-row" id="rxmStatusRow"></div>
           <div class="dm-table-wrap">
-            <div class="dm-table rxm-table" id="rxmTable"></div>
+            <div class="rxm-list" id="rxmTable"></div>
           </div>
           <div class="rx-empty" id="rxmEmpty" style="display:none">暂无处方数据</div>
         </div>
@@ -629,6 +649,14 @@
             </div>
           </div>
           <div class="dict-foot"><span class="dict-cancel" onclick="closeDoctorEdit()">取消</span><span class="dict-ok" onclick="submitDoctor()">保存</span></div>
+        </div>
+      </div>
+
+      <!-- 处方详情弹层（b_rxv 全字段只读） -->
+      <div class="goods-mask" id="rxmDetailMask" style="display:none" onclick="closeRxmDetail()">
+        <div class="goods-panel doctor-panel" onclick="event.stopPropagation()">
+          <div class="gp-head"><span class="gp-title">处方详情</span><span class="gp-close x-close" onclick="closeRxmDetail()">×</span></div>
+          <div class="dp-body"><div class="rxm-detail-grid" id="rxmDetailGrid"></div></div>
         </div>
       </div>
 
@@ -886,8 +914,24 @@ const RXM_COLS = [
   'doctorimg','药品信息','py','allpy','系统码','查询条件'
 ];
 const RXM_STATUS_TABS = ['待医师审核','待药师审核','已审核','已驳回','全部'];
-let RXM_LIST = [], RXM_STATUS = '待医师审核';
-function rxmVal(r,k){ const v=r[k]; return v===null||v===undefined?'':String(v); }
+const RXM_LIST_COLS = [
+  ['机构','来源门店','org'],['处方类型','处方类型','type'],['患者信息','患者信息','patient'],
+  ['主诉','主诉','complaint'],['诊断','诊断','diag'],['医师','医生','doctor'],
+  ['药师','审方药师','pharmacist'],['药品类型','药品类型','drugtype'],
+  ['药品信息','药品信息','drug'],['状态','状态','status'],['开方日期','开方时间','date']
+];
+let RXM_LIST = [], RXM_STATUS = '待医师审核', RXM_DETAIL = null;
+function rxmVal(r,k){ const v=r?r[k]:null; return v===null||v===undefined?'':String(v); }
+function rxmCell(r,k){
+  const t=x=>rxmVal(r,x).trim();
+  if(k==='患者信息'){
+    const age=t('年龄')?t('年龄')+'岁':(t('月份')?t('月份')+'个月':'');
+    return [t('姓名'),[t('性别'),age].filter(Boolean).join('，')].filter(Boolean).join('\n');
+  }
+  const v=t(k);
+  if(k==='药品类型'&&v) return v.indexOf('处方')>=0?v:v+'处方';
+  return v||'--';
+}
 function renderRxmStatus(){
   document.getElementById('rxmStatusRow').innerHTML=RXM_STATUS_TABS.map(st=>
     '<div class="rx-radio sm dot'+(RXM_STATUS===st?' on':'')+'" onclick="pickRxStatus(this,\''+st+'\')">'+
@@ -896,11 +940,21 @@ function renderRxmStatus(){
 function pickRxStatus(el,st){ RXM_STATUS=st; renderRxmStatus(); loadRxManage(); }
 function renderRxManage(){
   const box=document.getElementById('rxmTable');
-  let h='<div class="dm-tr dm-th">'+RXM_COLS.map(c=>'<span class="dm-td">'+c+'</span>').join('')+'</div>';
-  RXM_LIST.forEach(r=>{ h+='<div class="dm-tr">'+RXM_COLS.map(c=>'<span class="dm-td" title="'+escHtml(rxmVal(r,c))+'">'+escHtml(rxmVal(r,c))+'</span>').join('')+'</div>'; });
+  let h='<div class="rxm-tr rxm-th">'+RXM_LIST_COLS.map(c=>'<span class="rxm-td col-'+c[2]+'">'+c[1]+'</span>').join('')+'<span class="rxm-td col-op">操作</span></div>';
+  RXM_LIST.forEach((r,i)=>{
+    h+='<div class="rxm-tr">'+RXM_LIST_COLS.map(c=>'<span class="rxm-td col-'+c[2]+'">'+escHtml(rxmCell(r,c[0]))+'</span>').join('')+
+       '<span class="rxm-td col-op" onclick="openRxmDetail('+i+')">详情</span></div>';
+  });
   box.innerHTML=h;
   document.getElementById('rxmEmpty').style.display=(RXM_LIST.length?'none':'block');
 }
+function openRxmDetail(i){
+  RXM_DETAIL=RXM_LIST[i]||null;
+  document.getElementById('rxmDetailGrid').innerHTML=RXM_COLS.map(c=>
+    '<div class="rxm-detail-row"><span class="rxm-detail-label">'+c+'</span><span class="rxm-detail-val">'+escHtml(rxmVal(RXM_DETAIL,c))+'</span></div>').join('');
+  document.getElementById('rxmDetailMask').style.display='flex';
+}
+function closeRxmDetail(){ document.getElementById('rxmDetailMask').style.display='none'; }
 async function loadRxManage(){
   const kw=document.getElementById('rxmKw').value.trim();
   try{

@@ -375,12 +375,14 @@
               </view>
             </view>
             <scroll-view class="dm-table-wrap" scroll-x>
-              <view class="dm-table rxm-table">
-                <view class="dm-tr dm-th">
-                  <text class="dm-td" v-for="c in rxManageCols" :key="c">{{ c }}</text>
+              <view class="rxm-list">
+                <view class="rxm-tr rxm-th">
+                  <text class="rxm-td" v-for="c in rxmColumns" :key="c.key" :class="'col-' + c.cls">{{ c.label }}</text>
+                  <text class="rxm-td col-op">操作</text>
                 </view>
-                <view class="dm-tr" v-for="(r, i) in rxManageList" :key="i">
-                  <text class="dm-td" v-for="c in rxManageCols" :key="c" :title="rxManageCell(r, c)">{{ rxManageCell(r, c) }}</text>
+                <view class="rxm-tr" v-for="(r, i) in rxManageList" :key="i">
+                  <text class="rxm-td" v-for="c in rxmColumns" :key="c.key" :class="'col-' + c.cls">{{ rxmCell(r, c.key) }}</text>
+                  <view class="rxm-td col-op" @click="openRxmDetail(r)">详情</view>
                 </view>
               </view>
             </scroll-view>
@@ -488,6 +490,24 @@
           </view>
         </view>
 
+        <!-- 处方详情弹层（b_rxv 全字段只读） -->
+        <view class="goods-mask" v-if="rxmDetail" @click="closeRxmDetail">
+          <view class="goods-panel doctor-panel" @click.stop>
+            <view class="gp-head">
+              <text class="gp-title">处方详情</text>
+              <text class="gp-close x-close" @click="closeRxmDetail">×</text>
+            </view>
+            <scroll-view class="dp-body" scroll-y>
+              <view class="rxm-detail-grid">
+                <view class="rxm-detail-row" v-for="c in rxManageCols" :key="c">
+                  <text class="rxm-detail-label">{{ c }}</text>
+                  <text class="rxm-detail-val">{{ rxmDetail[c] === null || rxmDetail[c] === undefined ? '' : rxmDetail[c] }}</text>
+                </view>
+              </view>
+            </scroll-view>
+          </view>
+        </view>
+
         <view class="page-foot">© 2026 知生堂 · 处方审核与数据分析平台</view>
       </scroll-view>
     </view>
@@ -532,6 +552,20 @@ export default {
       rxStatusTabs: ['待医师审核', '待药师审核', '已审核', '已驳回', '全部'],
       rxManageList: [],
       rxManageLoading: false,
+      rxmDetail: null,
+      rxmColumns: [
+        { key: '机构', label: '来源门店', cls: 'org' },
+        { key: '处方类型', label: '处方类型', cls: 'type' },
+        { key: '患者信息', label: '患者信息', cls: 'patient' },
+        { key: '主诉', label: '主诉', cls: 'complaint' },
+        { key: '诊断', label: '诊断', cls: 'diag' },
+        { key: '医师', label: '医生', cls: 'doctor' },
+        { key: '药师', label: '审方药师', cls: 'pharmacist' },
+        { key: '药品类型', label: '药品类型', cls: 'drugtype' },
+        { key: '药品信息', label: '药品信息', cls: 'drug' },
+        { key: '状态', label: '状态', cls: 'status' },
+        { key: '开方日期', label: '开方时间', cls: 'date' }
+      ],
       rxManageCols: [
         '编号', '状态', '机构系统码', '机构', '处方类型', '调配', '开方日期', '开方时间',
         '药师', '药师审批时间', '医师', '医师通过日期', '医师通过时间', '药品类型', '是否六岁以上',
@@ -781,10 +815,23 @@ export default {
       this.rxManageStatus = st
       this.loadRxManage()
     },
-    rxManageCell(row, key) {
-      const v = row[key]
-      return v === null || v === undefined ? '' : String(v)
+    rxmCell(row, key) {
+      const txt = (k) => {
+        const v = row[k]
+        return v === null || v === undefined ? '' : String(v).trim()
+      }
+      if (key === '患者信息') {
+        const name = txt('姓名')
+        const sex = txt('性别')
+        const age = txt('年龄') ? txt('年龄') + '岁' : (txt('月份') ? txt('月份') + '个月' : '')
+        return [name, [sex, age].filter(Boolean).join('，')].filter(Boolean).join('\n')
+      }
+      const v = txt(key)
+      if (key === '药品类型' && v) return v.indexOf('处方') >= 0 ? v : v + '处方'
+      return v || '--'
     },
+    openRxmDetail(row) { this.rxmDetail = row },
+    closeRxmDetail() { this.rxmDetail = null },
     loadRxManage() {
       this.rxManageLoading = true
       getRxManage({
@@ -1657,7 +1704,27 @@ export default {
 .doctor-manage { padding: 20rpx 40rpx 60rpx; }
 .dm-toolbar { display: flex; align-items: center; gap: 16rpx; margin-bottom: 24rpx; }
 .rxm-status-row { flex-wrap: wrap; margin-bottom: 24rpx; }
-.rxm-table > .dm-tr > .dm-td:first-child { width: 360rpx; min-width: 360rpx; }
+.rxm-list { min-width: 1940rpx; border-top: 2rpx solid #ecebe8; }
+.rxm-tr { display: flex; align-items: flex-start; border-bottom: 2rpx solid #ecebe8; }
+.rxm-th { background: #f8f8f6; color: #7d7563; font-weight: 600; }
+.rxm-td { padding: 14rpx 10rpx; font-size: 24rpx; line-height: 1.45; color: #3a3630; white-space: pre-line; word-break: break-all; }
+.rxm-th .rxm-td { white-space: nowrap; }
+.rxm-td.col-org { flex: 2.2; min-width: 300rpx; }
+.rxm-td.col-type { flex: 1; min-width: 140rpx; }
+.rxm-td.col-patient { flex: 1.1; min-width: 160rpx; }
+.rxm-td.col-complaint { flex: 0.8; min-width: 110rpx; }
+.rxm-td.col-diag { flex: 0.8; min-width: 110rpx; }
+.rxm-td.col-doctor { flex: 0.8; min-width: 110rpx; }
+.rxm-td.col-pharmacist { flex: 0.9; min-width: 130rpx; }
+.rxm-td.col-drugtype { flex: 1; min-width: 150rpx; }
+.rxm-td.col-drug { flex: 2.2; min-width: 320rpx; }
+.rxm-td.col-status { flex: 0.8; min-width: 110rpx; }
+.rxm-td.col-date { flex: 1.1; min-width: 170rpx; }
+.rxm-td.col-op { flex: none; width: 120rpx; color: #1677ff; text-align: center; }
+.rxm-detail-grid { display: flex; flex-direction: column; gap: 16rpx; }
+.rxm-detail-row { display: flex; align-items: flex-start; gap: 16rpx; font-size: 26rpx; }
+.rxm-detail-label { width: 200rpx; flex-shrink: 0; text-align: right; color: #7d7563; }
+.rxm-detail-val { flex: 1; color: #3a3630; word-break: break-all; }
 .dm-search { flex: 1; max-width: 480rpx; }
 .dm-btn { padding: 0 32rpx; height: 72rpx; line-height: 72rpx; font-size: 26rpx; color: #4a463e; background: #f0eadb; border-radius: 8rpx; white-space: nowrap; }
 .dm-btn.primary { background: #307a53; color: #fff; }
