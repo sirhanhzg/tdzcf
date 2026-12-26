@@ -52,6 +52,9 @@
               </view>
             </view>
 
+            <view class="menu-item" @click="clickChangePwd">
+              <text class="mi-ico">✎</text><text class="mi-name">修改密码</text>
+            </view>
             <view class="menu-item" @click="onLogout">
               <text class="mi-ico">⎋</text><text class="mi-name">退出登录</text>
             </view>
@@ -490,7 +493,7 @@ export default {
         { name: '电子处方', icon: '⊞', children: ['处方申请', '药师审核', '纸质处方', '处方列表', '处方管理', '审方管理'] },
         { name: '复诊购药', icon: '✚', children: ['购药申请', '购药记录'] },
         { name: '本地管理', icon: '▤', children: ['药品申请', '药品管理', '药方管理', '病例管理', '门店管理', '员工管理', '会员管理', '历史处方列表', '作废处方列表', '推送列表', '下载管理', '设置'] },
-        { name: '审方管理', icon: '☑', children: ['处方管理', '医师管理', '修改密码'] }
+        { name: '审方管理', icon: '☑', children: ['处方管理', '医师管理'] }
       ],
       error: '',
       expireNoticeApi: '',
@@ -687,6 +690,11 @@ export default {
       } else {
         this.currentView = 'home'
       }
+    },
+    clickChangePwd() {
+      this.activeSub = ''
+      this.currentView = 'home'
+      uni.showToast({ icon: 'none', title: '修改密码模块构建中' })
     },
     /* ====== 审方管理·医师管理 ====== */
     docCell(row, key) {

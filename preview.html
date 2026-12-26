@@ -394,9 +394,9 @@
         <div class="submenu">
           <div class="sub-item" onclick="clickSub(this)">处方管理</div>
           <div class="sub-item" onclick="clickSub(this)">医师管理</div>
-          <div class="sub-item" onclick="clickSub(this)">修改密码</div>
         </div>
 
+        <div class="menu-item" onclick="clickChangePwd()"><span class="ico">✎</span>修改密码</div>
         <div class="menu-item" onclick="doLogout()"><span class="ico">⎋</span>退出登录</div>
       </div>
       <div class="side-foot">v1.0.0 · 知生堂</div>
@@ -1302,6 +1302,7 @@ async function submitRx(){
   }catch(e){ alert('提交失败：'+e.message); }
   finally{ btn.textContent='提交申请'; }
 }
+function clickChangePwd(){ showView('home'); alert('修改密码模块构建中'); }
 function doLogout(){
   clearSession(); DAYS=7; const sel=document.getElementById('daySel'); if(sel) sel.value='7';
   document.getElementById('endDate').value='';
