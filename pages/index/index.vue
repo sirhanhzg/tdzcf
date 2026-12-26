@@ -48,7 +48,7 @@
                   v-for="(child, ci) in item.g.children"
                   :key="'s' + item.gi + '-' + ci"
                   :class="{ active: activeSub === item.gi + '-' + ci }"
-                  @click="clickSub(item.gi, ci)">{{ child }}</view>
+                  @click="clickSub(item.gi, ci, child)">{{ child }}</view>
               </view>
             </view>
 
@@ -585,16 +585,24 @@ export default {
       // 严格显示登录用户所在门店的全称（机构字段），不回退到公司名
       return (u && u['机构']) || ''
     },
-    /** 医师账号无机构系统码：隐藏机构、切换标题与精简菜单 */
+    /** 两套登录体系：后端 loginType=doctor 为医师，旧登录态按无 orgno 兜底判定 */
     isDoctor() {
       const u = getUser() || {}
+      if (u.loginType) return u.loginType === 'doctor'
       const org = String(u['机构系统码'] || u['机构编号'] || '').trim()
       return !org || Number(org) === 0
     },
+    /** 普通用户隐藏整个审方管理组；医师仅显示审方管理下的医师管理 */
     visibleMenuGroups() {
+      if (this.isDoctor) {
+        return this.menuGroups.map((g, gi) => ({
+          g: Object.assign({}, g, { children: g.children.filter((c) => c === '医师管理') }),
+          gi
+        })).filter((item) => item.g.name === '审方管理' && item.g.children.length > 0)
+      }
       return this.menuGroups
         .map((g, gi) => ({ g, gi }))
-        .filter((item) => !this.isDoctor || item.g.name === '审方管理')
+        .filter((item) => item.g.name !== '审方管理')
     },
     expireNotice() {
       // 首页加载后由 expire 接口刷新；接口未返回时用登录数据里的文案兜底
@@ -637,6 +645,15 @@ export default {
       this.logged = false
       return
     }
+    if (this.isDoctor) {
+      this.logged = true
+      this.activeKey = 'workbench'
+      this.openGroup = 3
+      this.activeSub = '3-0'
+      this.currentView = 'doctorManage'
+      this.loadDoctors()
+      return
+    }
     getNums().then((res) => {
       this.nums = res.data || {}
       this.logged = true
@@ -654,7 +671,14 @@ export default {
       this.nums = {}
       this.logged = true
       this.activeKey = 'workbench'
-      this.openGroup = this.isDoctor ? 3 : -1
+      if (this.isDoctor) {
+        this.openGroup = 3
+        this.activeSub = '3-0'
+        this.currentView = 'doctorManage'
+        this.loadDoctors()
+        return
+      }
+      this.openGroup = -1
       this.activeSub = ''
       this.currentView = 'home'
       getNums().then((res) => {
@@ -686,7 +710,7 @@ export default {
       this.openGroup = this.openGroup === gi ? -1 : gi
     },
     /** 选中子菜单并高亮；'处方申请'(0-0)切到处方申请视图，工作台回首页 */
-    clickSub(gi, ci) {
+    clickSub(gi, ci, child) {
       this.activeSub = gi + '-' + ci
       if (gi === 0 && ci === 0) {
         this.currentView = 'rxApply'
@@ -694,8 +718,8 @@ export default {
         // 处方列表暂未构建，停留首页并提示（后续模块实现）
         this.currentView = 'home'
         uni.showToast({ icon: 'none', title: '处方列表模块构建中' })
-      } else if (gi === 3 && ci === 1) {
-        // 审方管理(组3) -> 医师管理(子1)
+      } else if (gi === 3 && (ci === 1 || child === '医师管理')) {
+        // 审方管理(组3) -> 医师管理
         this.currentView = 'doctorManage'
         this.loadDoctors()
       } else {

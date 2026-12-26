@@ -86,6 +86,7 @@
              position:sticky; top:64px; height:calc(100vh - 64px); display:flex; flex-direction:column; }
   .menu { padding:12px 0; flex:1; }
   body.doctor-mode .doctor-hide, body.doctor-mode .hospital { display:none; }
+  body:not(.doctor-mode) .user-hide { display:none; }
   .menu-item { display:flex; align-items:center; height:48px; padding:0 22px;
                color:#7d7563; font-size:14px; cursor:pointer; }
   .menu-item:hover { background:#fff2e9; }
@@ -389,11 +390,11 @@
           <div class="sub-item" onclick="clickSub(this)">设置</div>
         </div>
 
-        <div class="menu-parent" onclick="toggleMenu(this)">
+        <div class="menu-parent user-hide" onclick="toggleMenu(this)">
           <span class="mp-l"><span class="mp-ico">☑</span>审方管理</span><span class="mp-arrow">⌃</span>
         </div>
-        <div class="submenu">
-          <div class="sub-item" onclick="clickSub(this)">处方管理</div>
+        <div class="submenu user-hide">
+          <div class="sub-item doctor-hide" onclick="clickSub(this)">处方管理</div>
           <div class="sub-item" onclick="clickSub(this)">医师管理</div>
         </div>
 
@@ -685,6 +686,7 @@ function showApp(){ document.getElementById('loginView').style.display='none'; d
 /* 医师账号无 orgno：隐藏机构、改标题、只留审方管理/修改密码/退出登录 */
 let IS_DOCTOR = false;
 function isDoctorUser(u){
+  if(u&&u.loginType) return u.loginType==='doctor';
   const org=String((u&&(u['机构系统码']||u['机构编号']))||'').trim();
   return !org || Number(org)===0;
 }
@@ -741,8 +743,9 @@ async function enterApp(nums){
   document.getElementById('dateCon').textContent=`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()} 星期${w}`;
   // 电子处方到期提醒：先用 login 文案兜底，再用 expire 接口刷新
   applyExpireNotice((USER && USER.expireNotice) || '');
-  renderNums(nums||{});
   showApp();
+  if(IS_DOCTOR){ showView('doctorManage'); loadDoctors(); return; }
+  renderNums(nums||{});
   await loadRxOpts();
   await loadChart();
   await refreshExpire();

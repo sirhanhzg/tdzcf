@@ -2,9 +2,9 @@ import { request } from './request'
 import { USE_MOCK } from './config'
 
 /** 登录：POST /wechat/tdzcf/login（同 yyt.java 的 bfb/login，参数 username/password） */
-export function login(username, password) {
+export function login(username, password, loginType) {
   if (USE_MOCK) return Promise.resolve(mockLogin(username, password))
-  return request('/tdzcf/login', 'POST', { username, password })
+  return request('/tdzcf/login', 'POST', loginType ? { username, password, loginType } : { username, password })
 }
 
 /** 首页统计：审方统计 + 处方统计 */
