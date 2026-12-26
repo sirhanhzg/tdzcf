@@ -943,6 +943,24 @@ export default {
       let orgno = String(u['机构系统码'] || u['机构编号'] || '').replace(/^0+(?=\d)/, '')
       if (!orgno) orgno = '3'
       uni.showLoading({ title: '上传中' })
+      // H5 签名 blob 直接走标准 fetch 上传，避免 uni.uploadFile 对 blob 路径的兼容问题
+      if (typeof path === 'string' && path.indexOf('blob:') === 0) {
+        fetch(path).then((r) => r.blob()).then((blob) => {
+          const fd = new FormData()
+          fd.append('file', blob, 'sign.png')
+          fd.append('orgno', orgno)
+          return fetch(BASE_URL + '/school/appUploadPhoto', { method: 'POST', body: fd }).then((r) => r.json())
+        }).then((body) => {
+          if (body && body.code === 200 && body.data && body.data.imgurl) {
+            this.docForm[key] = body.data.imgurl
+            uni.showToast({ title: '上传成功', icon: 'none' })
+          } else {
+            uni.showToast({ title: (body && body.msg) || '上传失败', icon: 'none' })
+          }
+        }).catch(() => uni.showToast({ title: '上传失败', icon: 'none' }))
+          .finally(() => uni.hideLoading())
+        return
+      }
       uni.uploadFile({
         url: BASE_URL + '/school/appUploadPhoto',
         filePath: path,
@@ -1045,6 +1063,23 @@ export default {
     },
     confirmSignPad() {
       if (!this.signHasDraw) { uni.showToast({ icon: 'none', title: '请先手写签名' }); return }
+      // H5 优先直接取真实 canvas 导出（避开 uni 组件 id 改写导致导出失败）
+      const c = document.querySelector('canvas.sign-canvas') || document.querySelector('.sign-canvas')
+      if (c && typeof c.toDataURL === 'function') {
+        try {
+          const dataUrl = c.toDataURL('image/png')
+          const arr = dataUrl.split(','), mime = arr[0].match(/:(.*?);/)[1]
+          const bin = atob(arr[1])
+          const u8 = new Uint8Array(bin.length)
+          for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i)
+          const url = URL.createObjectURL(new Blob([u8], { type: mime }))
+          this.uploadDoctorImg(url, 'signimgurl')
+          this.closeSignPad()
+          return
+        } catch (err) {
+          console.error('签名导出失败：', err)
+        }
+      }
       uni.canvasToTempFilePath({
         canvasId: 'doctorSignCanvas',
         success: (res) => {
