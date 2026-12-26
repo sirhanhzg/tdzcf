@@ -216,7 +216,10 @@
   .rxm-detail-row { display:flex; align-items:flex-start; gap:8px; font-size:13px; }
   .rxm-detail-label { width:100px; flex-shrink:0; text-align:right; color:#7d7563; }
   .rxm-detail-val { flex:1; color:#3a3630; word-break:break-all; }
-  .dm-search { flex:1; max-width:240px; }
+  .dm-search-wrap { position:relative; flex:1; max-width:240px; }
+  .dm-search { flex:1; width:100%; max-width:none; padding-right:28px; box-sizing:border-box; }
+  .dm-search-clear { position:absolute; right:8px; top:50%; transform:translateY(-50%); width:20px; height:20px; line-height:20px; text-align:center; font-size:17px; color:#8c8578; cursor:pointer; }
+  .dm-search-clear:hover { color:#3a352c; }
   .dm-btn { padding:0 16px; height:36px; line-height:36px; font-size:13px; color:#4a463e; background:#f0eadb; border-radius:4px; cursor:pointer; white-space:nowrap; }
   .dm-btn.primary { background:#307a53; color:#fff; }
   .dm-table-wrap { width:100%; overflow-x:auto; }
@@ -560,7 +563,10 @@
       <div class="doctor-manage" id="employeeManageView" style="display:none">
         <div class="rx-card">
           <div class="dm-toolbar">
-            <input class="rx-input dm-search" id="empKw" placeholder="姓名/查询条件" onkeydown="if(event.key==='Enter')loadEmployees()">
+            <div class="dm-search-wrap">
+              <input class="rx-input dm-search" id="empKw" placeholder="姓名/查询条件" oninput="syncSearchClear('empKw','empKwClear')" onkeydown="if(event.key==='Enter')loadEmployees()">
+              <span class="dm-search-clear" id="empKwClear" onclick="clearEmpKw()" style="display:none">×</span>
+            </div>
             <div class="dm-btn" onclick="loadEmployees()">查询</div>
           </div>
           <div class="dm-table-wrap">
@@ -589,7 +595,10 @@
       <div class="doctor-manage" id="doctorManageView" style="display:none">
         <div class="rx-card">
           <div class="dm-toolbar">
-            <input class="rx-input dm-search" id="docKw" placeholder="姓名/手机/查询条件" onkeydown="if(event.key==='Enter')loadDoctors()">
+            <div class="dm-search-wrap">
+              <input class="rx-input dm-search" id="docKw" placeholder="姓名/手机/查询条件" oninput="syncSearchClear('docKw','docKwClear')" onkeydown="if(event.key==='Enter')loadDoctors()">
+              <span class="dm-search-clear" id="docKwClear" onclick="clearDocKw()" style="display:none">×</span>
+            </div>
             <div class="dm-btn" onclick="loadDoctors()">查询</div>
             <div class="dm-btn primary" onclick="openDoctorEdit(null)">新增医师</div>
           </div>
@@ -1026,7 +1035,15 @@ function renderEmployees(){
   box.innerHTML=h;
   document.getElementById('empEmpty').style.display=(EMP_LIST.length?'none':'block');
 }
+function syncSearchClear(inputId,clearId){
+  const el=document.getElementById(clearId); if(!el) return;
+  const inp=document.getElementById(inputId);
+  el.style.display=(inp&&inp.value)?'block':'none';
+}
+function clearEmpKw(){ document.getElementById('empKw').value=''; syncSearchClear('empKw','empKwClear'); loadEmployees(); }
+function clearDocKw(){ document.getElementById('docKw').value=''; syncSearchClear('docKw','docKwClear'); loadDoctors(); }
 async function loadEmployees(){
+  syncSearchClear('empKw','empKwClear');
   const kw=document.getElementById('empKw').value.trim();
   try{
     const r=await api('/employee/list',{kw});
@@ -1246,6 +1263,7 @@ function renderDoctors(){
   document.getElementById('docEmpty').style.display=(DOCTOR_LIST.length?'none':'block');
 }
 async function loadDoctors(){
+  syncSearchClear('docKw','docKwClear');
   const kw=document.getElementById('docKw').value.trim();
   try{
     const r=await api('/doctor/list',{kw});

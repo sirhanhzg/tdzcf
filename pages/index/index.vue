@@ -365,7 +365,10 @@
         <view class="doctor-manage" v-else-if="currentView === 'employeeManage'">
           <view class="rx-card">
             <view class="dm-toolbar">
-              <input class="rx-input dm-search" v-model="empKw" placeholder="姓名/查询条件" @confirm="loadEmployees" />
+              <view class="dm-search-wrap">
+                <input class="rx-input dm-search" v-model="empKw" placeholder="姓名/查询条件" @confirm="loadEmployees" />
+                <text v-if="empKw" class="dm-search-clear" @click="clearEmpKw">×</text>
+              </view>
               <view class="dm-btn" @click="loadEmployees">查询</view>
             </view>
             <scroll-view class="dm-table-wrap" scroll-x>
@@ -420,7 +423,10 @@
         <view class="doctor-manage" v-else-if="currentView === 'doctorManage'">
           <view class="rx-card">
             <view class="dm-toolbar">
-              <input class="rx-input dm-search" v-model="docKw" placeholder="姓名/手机/查询条件" @confirm="loadDoctors" />
+              <view class="dm-search-wrap">
+                <input class="rx-input dm-search" v-model="docKw" placeholder="姓名/手机/查询条件" @confirm="loadDoctors" />
+                <text v-if="docKw" class="dm-search-clear" @click="clearDocKw">×</text>
+              </view>
               <view class="dm-btn" @click="loadDoctors">查询</view>
               <view class="dm-btn primary" @click="openDoctorEdit(null)">新增医师</view>
             </view>
@@ -1031,6 +1037,7 @@ export default {
       if (key === '禁用') return v === true || v === 1 || v === 'true' || v === '√' ? '是' : '否'
       return String(v)
     },
+    clearDocKw() { this.docKw = ''; this.loadDoctors() },
     loadDoctors() {
       this.doctorsLoading = true
       getDoctors({ kw: this.docKw }).then((res) => {
@@ -1135,6 +1142,7 @@ export default {
       const v = row[key]
       return v === null || v === undefined || String(v).trim() === '' ? '--' : String(v)
     },
+    clearEmpKw() { this.empKw = ''; this.loadEmployees() },
     loadEmployees() {
       this.empLoading = true
       getEmployees({ kw: this.empKw }).then((res) => {
@@ -2205,7 +2213,10 @@ export default {
 .rxm-detail-row { display: flex; align-items: flex-start; gap: 16rpx; font-size: 26rpx; }
 .rxm-detail-label { width: 200rpx; flex-shrink: 0; text-align: right; color: #7d7563; }
 .rxm-detail-val { flex: 1; color: #3a3630; word-break: break-all; }
-.dm-search { flex: 1; max-width: 480rpx; }
+.dm-search-wrap { position: relative; flex: 1; max-width: 480rpx; }
+.dm-search { flex: 1; width: 100%; max-width: none; padding-right: 56rpx; box-sizing: border-box; }
+.dm-search-clear { position: absolute; right: 12rpx; top: 50%; transform: translateY(-50%); width: 40rpx; height: 40rpx; line-height: 40rpx; text-align: center; font-size: 32rpx; color: #8c8578; cursor: pointer; }
+.dm-search-clear:hover { color: #3a352c; }
 .dm-btn { padding: 0 32rpx; height: 72rpx; line-height: 72rpx; font-size: 26rpx; color: #4a463e; background: #f0eadb; border-radius: 8rpx; white-space: nowrap; }
 .dm-btn.primary { background: #307a53; color: #fff; }
 .dm-table-wrap { width: 100%; }
