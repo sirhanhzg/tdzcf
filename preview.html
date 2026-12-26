@@ -694,10 +694,13 @@ function applyDoctorMode(){
   IS_DOCTOR = isDoctorUser(USER);
   document.body.classList.toggle('doctor-mode', IS_DOCTOR);
   document.getElementById('logoText').textContent = IS_DOCTOR ? '知生堂审方系统' : '知生堂';
-  const auditParent=[...document.querySelectorAll('.menu-parent')].find(e=>e.textContent.includes('审方管理'));
-  if(auditParent && auditParent.nextElementSibling){
-    auditParent.classList.toggle('open', IS_DOCTOR);
-    auditParent.nextElementSibling.classList.toggle('show', IS_DOCTOR);
+  // 所有登录体系：登录后自动展开第一个可见主菜单
+  document.querySelectorAll('.menu-parent.open').forEach(p=>p.classList.remove('open'));
+  document.querySelectorAll('.submenu.show').forEach(s=>s.classList.remove('show'));
+  const firstParent=[...document.querySelectorAll('.menu-parent')].find(e=>getComputedStyle(e).display!=='none');
+  if(firstParent && firstParent.nextElementSibling && firstParent.nextElementSibling.classList.contains('submenu')){
+    firstParent.classList.add('open');
+    firstParent.nextElementSibling.classList.add('show');
   }
 }
 function clearSession(){ TOKEN=''; USER=null; sessionStorage.removeItem('tdzcf_token'); sessionStorage.removeItem('tdzcf_user'); }

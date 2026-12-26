@@ -598,6 +598,11 @@ export default {
         .map((g, gi) => ({ g, gi }))
         .filter((item) => this.isDoctor ? item.g.name === '审方管理' : item.g.name !== '审方管理')
     },
+    /** 登录后自动展开当前体系的第一个主菜单 */
+    firstMenuGroupIndex() {
+      const list = this.visibleMenuGroups
+      return list.length ? list[0].gi : -1
+    },
     expireNotice() {
       // 首页加载后由 expire 接口刷新；接口未返回时用登录数据里的文案兜底
       if (this.expireNoticeApi !== '') return this.expireNoticeApi
@@ -642,7 +647,7 @@ export default {
     if (this.isDoctor) {
       this.logged = true
       this.activeKey = 'workbench'
-      this.openGroup = 3
+      this.openGroup = this.firstMenuGroupIndex
       this.activeSub = '3-1'
       this.currentView = 'doctorManage'
       this.loadDoctors()
@@ -651,6 +656,7 @@ export default {
     getNums().then((res) => {
       this.nums = res.data || {}
       this.logged = true
+      this.openGroup = this.firstMenuGroupIndex
       this.loadRxOpts()
       this.loadChart()
       this.loadExpire()
@@ -666,13 +672,13 @@ export default {
       this.logged = true
       this.activeKey = 'workbench'
       if (this.isDoctor) {
-        this.openGroup = 3
+        this.openGroup = this.firstMenuGroupIndex
         this.activeSub = '3-1'
         this.currentView = 'doctorManage'
         this.loadDoctors()
         return
       }
-      this.openGroup = -1
+      this.openGroup = this.firstMenuGroupIndex
       this.activeSub = ''
       this.currentView = 'home'
       getNums().then((res) => {
