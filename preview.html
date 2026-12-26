@@ -917,6 +917,7 @@ function openDoctorEdit(i){
   setDocSex(r?(Number(r['性别'])===2?2:1):1);
   setDocFbd(r?b(r['禁用']):0);
   document.getElementById('doctorMask').style.display='flex';
+  setTimeout(function(){ document.getElementById('dfName').focus(); }, 0);
 }
 function closeDoctorEdit(){ document.getElementById('doctorMask').style.display='none'; }
 async function submitDoctor(){

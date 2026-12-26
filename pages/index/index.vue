@@ -392,7 +392,7 @@
             <scroll-view class="dp-body" scroll-y>
               <view class="dp-grid">
                 <view class="dp-row">
-                  <view class="dp-field"><text class="dp-label">姓名</text><input class="rx-input" v-model="docForm.name" /></view>
+                  <view class="dp-field"><text class="dp-label">姓名</text><input class="rx-input" :focus="docNameFocus" v-model="docForm.name" /></view>
                   <view class="dp-field"><text class="dp-label">性别</text>
                     <view class="rx-row inline">
                       <view class="rx-radio sm dot" :class="{ on: Number(docForm.sex) === 1 }" @click="docForm.sex = 1"><text class="rx-dot" :class="{ on: Number(docForm.sex) === 1 }"></text>男</view>
@@ -501,6 +501,7 @@ export default {
       doctorList: [],
       doctorsLoading: false,
       doctorPanel: false,
+      docNameFocus: false,
       docCols: [
         { key: '编号', label: '编号' }, { key: '姓名', label: '姓名' }, { key: '性别', label: '性别' },
         { key: '身份证号', label: '身份证号' }, { key: '住址', label: '住址' }, { key: '手机', label: '手机' },
@@ -728,9 +729,11 @@ export default {
       } else {
         this.docForm = { no: 0, name: '', sex: 1, idno: '', addr: '', ph: '', pwd: '', intro: '', headimgurl: '', zgcerturl: '', zycerturl: '', regplace: '', fbd: 0, memo: '', mdate: '', modifydate: '', makerno: '', modifierno: '' }
       }
+      this.docNameFocus = false
       this.doctorPanel = true
+      this.$nextTick(() => { this.docNameFocus = true })
     },
-    closeDoctorEdit() { this.doctorPanel = false },
+    closeDoctorEdit() { this.doctorPanel = false; this.docNameFocus = false },
     chooseDoctorImg(key) {
       const u = getUser() || {}
       let orgno = String(u['机构系统码'] || u['机构编号'] || '').replace(/^0+(?=\d)/, '')
@@ -776,7 +779,7 @@ export default {
         zycerturl: f.zycerturl, regplace: f.regplace, fbd: f.fbd, memo: f.memo
       }).then((res) => {
         if (res.code === 200) {
-          this.doctorPanel = false
+          this.closeDoctorEdit()
           uni.showToast({ icon: 'none', title: '保存成功' })
           this.loadDoctors()
         } else {
