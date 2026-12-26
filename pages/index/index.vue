@@ -611,9 +611,8 @@ export default {
       signHasDraw: false,
       signCtx: null,
       signLast: null,
-      signPointer: false,
-      signCanvasBound: null,
-      signDocBound: false,
+      signRect: null,
+      signMouseBound: false,
       docCols: [
         { key: '编号', label: '编号' }, { key: '姓名', label: '姓名' }, { key: '性别', label: '性别' },
         { key: '身份证号', label: '身份证号' }, { key: '住址', label: '住址' }, { key: '手机', label: '手机' },
@@ -972,72 +971,52 @@ export default {
         }
       })
     },
-    /* ====== 医师手写签名（电脑 H5 原生画布） ====== */
-    findSignCanvas() {
-      let el = document.querySelector('canvas#doctorSignCanvas') || document.querySelector('canvas[canvas-id="doctorSignCanvas"]')
-      if (!el && this.$refs.signCanvas) {
-        const root = this.$refs.signCanvas.$el || this.$refs.signCanvas
-        if (root && root.tagName === 'CANVAS') el = root
-        else if (root && root.querySelector) el = root.querySelector('canvas')
-      }
-      return el
+    /* ====== 医师手写签名（电脑 H5：类选择器定位 + 全局鼠标 + uni 画布） ====== */
+    findSignRect() {
+      const el = document.querySelector('canvas.sign-canvas') || document.querySelector('.sign-canvas')
+      if (!el) return null
+      const r = el.getBoundingClientRect()
+      return r && r.width > 0 && r.height > 0 ? r : null
     },
     openSignPad() {
       this.docSignShow = true
       this.signHasDraw = false
-      this.signPointer = false
-      const init = () => {
-        const c = this.findSignCanvas()
-        if (!c || typeof c.getContext !== 'function' || c.clientWidth <= 0) {
-          setTimeout(init, 100)
-          return
-        }
-        const dpr = window.devicePixelRatio || 1
-        c.width = Math.round(c.clientWidth * dpr)
-        c.height = Math.round(c.clientHeight * dpr)
-        const ctx = c.getContext('2d')
-        ctx.strokeStyle = '#1a1a1a'
-        ctx.lineWidth = 8 * dpr
-        ctx.lineCap = 'round'
-        ctx.lineJoin = 'round'
-        this.signCtx = ctx
-        if (this.signCanvasBound !== c) {
-          this.signCanvasBound = c
-          c.addEventListener('pointerdown', (e) => this.signH5Down(e, c))
-          c.addEventListener('mousedown', (e) => this.signH5Down(e, c))
-        }
-        if (!this.signDocBound) {
-          this.signDocBound = true
-          document.addEventListener('pointermove', (e) => this.signH5Move(e, this.findSignCanvas()))
-          document.addEventListener('mousemove', (e) => this.signH5Move(e, this.findSignCanvas()))
-          const end = () => { this.signDrawing = false; this.signPointer = false }
-          document.addEventListener('pointerup', end)
-          document.addEventListener('pointercancel', end)
-          document.addEventListener('mouseup', end)
+      this.signCtx = uni.createCanvasContext('doctorSignCanvas', this)
+      this.signCtx.setStrokeStyle('#1a1a1a')
+      this.signCtx.setLineWidth(6)
+      this.signCtx.setLineCap('round')
+      this.signCtx.setLineJoin('round')
+      const locate = () => {
+        const r = this.findSignRect()
+        if (r) {
+          this.signRect = r
+          this.bindGlobalSignMouse()
+        } else {
+          setTimeout(locate, 100)
         }
       }
-      this.$nextTick(init)
+      this.$nextTick(locate)
     },
-    h5SignPoint(e, c) {
-      const t = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]) || e
-      const r = c.getBoundingClientRect()
-      return { x: (t.clientX - r.left) * (c.width / r.width), y: (t.clientY - r.top) * (c.height / r.height) }
+    bindGlobalSignMouse() {
+      if (this.signMouseBound) return
+      this.signMouseBound = true
+      document.addEventListener('mousedown', (e) => this.onSignMouseDown(e))
+      document.addEventListener('mousemove', (e) => this.onSignMouseMove(e))
+      document.addEventListener('mouseup', () => { this.signDrawing = false })
     },
-    signH5Down(e, c) {
-      if (e.type === 'mousedown' && this.signPointer) return
-      if (e.type === 'pointerdown') this.signPointer = true
-      if (e.cancelable) e.preventDefault()
+    onSignMouseDown(e) {
+      const r = this.signRect || this.findSignRect()
+      if (!r || e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return
+      e.preventDefault()
       if (window.getSelection) window.getSelection().removeAllRanges()
-      if (c.setPointerCapture && e.pointerId !== undefined) {
-        try { c.setPointerCapture(e.pointerId) } catch (ignore) {}
-      }
-      this.signDraw(this.h5SignPoint(e, c), true)
+      this.signDraw({ x: e.clientX - r.left, y: e.clientY - r.top }, true)
     },
-    signH5Move(e, c) {
-      if (!c || !this.signDrawing || !this.signCtx) return
-      if (e.type === 'mousemove' && this.signPointer) return
-      if (e.cancelable) e.preventDefault()
-      this.signDraw(this.h5SignPoint(e, c), false)
+    onSignMouseMove(e) {
+      if (!this.signDrawing) return
+      const r = this.signRect || this.findSignRect()
+      if (!r) return
+      e.preventDefault()
+      this.signDraw({ x: e.clientX - r.left, y: e.clientY - r.top }, false)
     },
     signDraw(p, isStart) {
       if (!this.signCtx) return
@@ -1055,26 +1034,27 @@ export default {
         this.signLast = p
       }
       this.signCtx.stroke()
+      this.signCtx.draw(true)
     },
     closeSignPad() { this.docSignShow = false; this.signDrawing = false },
     clearSignPad() {
       if (!this.signCtx) return
-      const c = this.signCtx.canvas
-      this.signCtx.clearRect(0, 0, c.width, c.height)
+      this.signCtx.clearRect(0, 0, 2000, 1000)
+      this.signCtx.draw(true)
       this.signHasDraw = false
     },
     confirmSignPad() {
       if (!this.signHasDraw) { uni.showToast({ icon: 'none', title: '请先手写签名' }); return }
-      const c = this.findSignCanvas()
-      if (!c) { uni.showToast({ icon: 'none', title: '签名生成失败' }); return }
-      const dataUrl = c.toDataURL('image/png')
-      const arr = dataUrl.split(','), mime = arr[0].match(/:(.*?);/)[1]
-      const bin = atob(arr[1])
-      const u8 = new Uint8Array(bin.length)
-      for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i)
-      const url = URL.createObjectURL(new Blob([u8], { type: mime }))
-      this.uploadDoctorImg(url, 'signimgurl')
-      this.closeSignPad()
+      uni.canvasToTempFilePath({
+        canvasId: 'doctorSignCanvas',
+        success: (res) => {
+          if (res.tempFilePath) {
+            this.uploadDoctorImg(res.tempFilePath, 'signimgurl')
+            this.closeSignPad()
+          }
+        },
+        fail: () => uni.showToast({ icon: 'none', title: '签名生成失败' })
+      }, this)
     },
     submitDoctor() {
       const f = this.docForm
