@@ -387,7 +387,7 @@
           <view class="goods-panel doctor-panel" @click.stop>
             <view class="gp-head">
               <text class="gp-title">{{ docForm.no ? '编辑医师' : '新增医师' }}</text>
-              <text class="gp-close" @click="closeDoctorEdit">关闭</text>
+              <text class="gp-close x-close" @click="closeDoctorEdit">×</text>
             </view>
             <scroll-view class="dp-body" scroll-y>
               <view class="dp-grid">
@@ -763,10 +763,13 @@ export default {
       })
     },
     submitDoctor() {
-      if (!this.docForm.name || !String(this.docForm.name).trim()) {
-        uni.showToast({ icon: 'none', title: '请填写姓名' }); return
-      }
       const f = this.docForm
+      const req = [['name', '请填写姓名'], ['idno', '请填写身份证号'], ['ph', '请填写手机'], ['pwd', '请填写密码']]
+      for (const [key, tip] of req) {
+        if (!f[key] || !String(f[key]).trim()) {
+          uni.showToast({ icon: 'none', title: tip }); return
+        }
+      }
       saveDoctor({
         no: f.no, name: f.name, py: '', sex: f.sex, idno: f.idno, addr: f.addr, ph: f.ph,
         pwd: f.pwd, intro: f.intro, headimgurl: f.headimgurl, zgcerturl: f.zgcerturl,
@@ -1497,6 +1500,7 @@ export default {
 .gp-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20rpx; }
 .gp-title { font-size: 32rpx; font-weight: 600; color: #3a352c; }
 .gp-close { font-size: 26rpx; color: #7d7563; }
+.gp-close.x-close { font-size: 36rpx; line-height: 1; padding: 0 10rpx; }
 .gp-search { display: flex; gap: 16rpx; margin-bottom: 20rpx; }
 .gp-input {
   flex: 1; height: 72rpx; padding: 0 20rpx; font-size: 26rpx;

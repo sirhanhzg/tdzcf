@@ -287,6 +287,7 @@
   .gp-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
   .gp-title { font-size:16px; font-weight:600; color:#3a352c; }
   .gp-close { font-size:13px; color:#7d7563; cursor:pointer; }
+  .gp-close.x-close { font-size:18px; line-height:1; padding:0 5px; }
   .gp-search { display:flex; gap:8px; margin-bottom:10px; }
   .gp-input { flex:1; height:34px; padding:0 10px; font-size:13px; border:1px solid #e4ddca; border-radius:4px; }
   .gp-search-btn { background:#307a53; color:#fff; font-size:13px; padding:0 18px; height:34px; line-height:34px; border-radius:4px; cursor:pointer; }
@@ -540,7 +541,7 @@
       <!-- 医师新增/编辑弹层 -->
       <div class="goods-mask" id="doctorMask" style="display:none" onclick="closeDoctorEdit()">
         <div class="goods-panel doctor-panel" onclick="event.stopPropagation()">
-          <div class="gp-head"><span class="gp-title" id="docPanelTitle">新增医师</span><span class="gp-close" onclick="closeDoctorEdit()">关闭</span></div>
+          <div class="gp-head"><span class="gp-title" id="docPanelTitle">新增医师</span><span class="gp-close x-close" onclick="closeDoctorEdit()">×</span></div>
           <div class="dp-body">
             <div class="dp-grid">
               <div class="dp-row">
@@ -920,9 +921,14 @@ function openDoctorEdit(i){
 function closeDoctorEdit(){ document.getElementById('doctorMask').style.display='none'; }
 async function submitDoctor(){
   const name=docField('dfName');
-  if(!name){ alert('请填写姓名'); return; }
-  const payload={ no:DOC_NO, name, py:'', sex:DOC_SEX, idno:docField('dfIdno'), addr:docField('dfAddr'), ph:docField('dfPh'),
-    pwd:docField('dfPwd'), intro:docField('dfIntro'), headimgurl:DOC_IMGS.headimgurl, zgcerturl:DOC_IMGS.zgcerturl,
+  const idno=docField('dfIdno');
+  const ph=docField('dfPh');
+  const pwd=docField('dfPwd');
+  for(const [v,tip] of [[name,'请填写姓名'],[idno,'请填写身份证号'],[ph,'请填写手机'],[pwd,'请填写密码']]){
+    if(!v){ alert(tip); return; }
+  }
+  const payload={ no:DOC_NO, name, py:'', sex:DOC_SEX, idno, addr:docField('dfAddr'), ph,
+    pwd, intro:docField('dfIntro'), headimgurl:DOC_IMGS.headimgurl, zgcerturl:DOC_IMGS.zgcerturl,
     zycerturl:DOC_IMGS.zycerturl, regplace:docField('dfRegplace'), fbd:DOC_FBD, memo:docField('dfMemo') };
   try{
     const r=await api('/doctor/save',payload);
