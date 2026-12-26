@@ -193,6 +193,8 @@
   /* 医师管理 */
   .doctor-manage { padding:10px 20px 30px; }
   .dm-toolbar { display:flex; align-items:center; gap:8px; margin-bottom:12px; }
+  .rxm-status-row { flex-wrap:wrap; margin-bottom:12px; }
+  .rxm-table > .dm-tr > .dm-td:first-child { width:180px; min-width:180px; }
   .dm-search { flex:1; max-width:240px; }
   .dm-btn { padding:0 16px; height:36px; line-height:36px; font-size:13px; color:#4a463e; background:#f0eadb; border-radius:4px; cursor:pointer; white-space:nowrap; }
   .dm-btn.primary { background:#307a53; color:#fff; }
@@ -529,7 +531,22 @@
         <div class="rx-submit-row"><div class="rx-submit" id="rxSubmit" onclick="submitRx()">提交申请</div></div>
       </div>
 
-      <!-- 视图3：审方管理·医师管理（b_doctorv / save_b_doctor，无 orgno） -->
+      <!-- 视图3：审方管理·处方管理（b_rxv，默认筛选待医师审核） -->
+      <div class="doctor-manage" id="rxManageView" style="display:none">
+        <div class="rx-card">
+          <div class="dm-toolbar">
+            <input class="rx-input dm-search" id="rxmKw" placeholder="姓名/查询条件" onkeydown="if(event.key==='Enter')loadRxManage()">
+            <div class="dm-btn" onclick="loadRxManage()">查询</div>
+          </div>
+          <div class="rx-row inline rxm-status-row" id="rxmStatusRow"></div>
+          <div class="dm-table-wrap">
+            <div class="dm-table rxm-table" id="rxmTable"></div>
+          </div>
+          <div class="rx-empty" id="rxmEmpty" style="display:none">暂无处方数据</div>
+        </div>
+      </div>
+
+      <!-- 视图4：审方管理·医师管理（b_doctorv / save_b_doctor，无 orgno） -->
       <div class="doctor-manage" id="doctorManageView" style="display:none">
         <div class="rx-card">
           <div class="dm-toolbar">
@@ -682,7 +699,7 @@ window.onload = async function(){
 };
 
 function showLogin(){ document.getElementById('loginView').style.display='flex'; document.getElementById('appView').style.display='none'; }
-function showApp(){ document.getElementById('loginView').style.display='none'; document.getElementById('appView').style.display='block'; applyDoctorMode(); }
+function showApp(){ document.getElementById('loginView').style.display='none'; document.getElementById('appView').style.display='block'; applyDoctorMode(); renderRxmStatus(); }
 /* 医师账号无 orgno：隐藏机构、改标题、只留审方管理/修改密码/退出登录 */
 let IS_DOCTOR = false;
 function isDoctorUser(u){
@@ -829,6 +846,7 @@ function showView(v){
   document.getElementById('homeView').style.display = (v==='home')?'block':'none';
   document.getElementById('rxApplyView').style.display = (v==='rxApply')?'block':'none';
   document.getElementById('doctorManageView').style.display = (v==='doctorManage')?'block':'none';
+  document.getElementById('rxManageView').style.display = (v==='rxManage')?'block':'none';
 }
 /* 子菜单点击：高亮 + 视图切换 */
 function clickSub(el){
@@ -837,6 +855,7 @@ function clickSub(el){
   el.classList.add('active');
   const t=el.textContent.trim();
   if(t==='处方申请'){ showView('rxApply'); }
+  else if(t==='处方管理'){ showView('rxManage'); loadRxManage(); }
   else if(t==='医师管理'){ showView('doctorManage'); loadDoctors(); }
   else {
     showView('home');
@@ -849,6 +868,40 @@ function goWorkbench(el){
   document.querySelectorAll('.menu-item').forEach(s=>s.classList.remove('active'));
   el.classList.add('active');
   showView('home');
+}
+
+/* ====== 审方管理·处方管理（b_rxv 全部列顺序，默认待医师审核） ====== */
+const RXM_COLS = [
+  '编号','状态','机构系统码','机构','处方类型','调配','开方日期','开方时间',
+  '药师','药师审批时间','医师','医师通过日期','医师通过时间','药品类型','是否六岁以上',
+  '姓名','性别','年龄','月份','体重','证件类型','证件号','监护人姓名','监护人证件类型',
+  '监护人证件号','监护人手机号','地址','主诉','过敏史','总金额','备注','imgurl',
+  '问诊方式','咨询方式','复诊','诊断','驳回原因','打印状态','makerimg','passerimg',
+  'doctorimg','药品信息','py','allpy','系统码','查询条件'
+];
+const RXM_STATUS_TABS = ['待医师审核','待药师审核','已审核','已驳回','全部'];
+let RXM_LIST = [], RXM_STATUS = '待医师审核';
+function rxmVal(r,k){ const v=r[k]; return v===null||v===undefined?'':String(v); }
+function renderRxmStatus(){
+  document.getElementById('rxmStatusRow').innerHTML=RXM_STATUS_TABS.map(st=>
+    '<div class="rx-radio sm dot'+(RXM_STATUS===st?' on':'')+'" onclick="pickRxStatus(this,\''+st+'\')">'+
+    '<span class="rx-dot'+(RXM_STATUS===st?' on':'')+'"></span>'+st+'</div>').join('');
+}
+function pickRxStatus(el,st){ RXM_STATUS=st; renderRxmStatus(); loadRxManage(); }
+function renderRxManage(){
+  const box=document.getElementById('rxmTable');
+  let h='<div class="dm-tr dm-th">'+RXM_COLS.map(c=>'<span class="dm-td">'+c+'</span>').join('')+'</div>';
+  RXM_LIST.forEach(r=>{ h+='<div class="dm-tr">'+RXM_COLS.map(c=>'<span class="dm-td" title="'+escHtml(rxmVal(r,c))+'">'+escHtml(rxmVal(r,c))+'</span>').join('')+'</div>'; });
+  box.innerHTML=h;
+  document.getElementById('rxmEmpty').style.display=(RXM_LIST.length?'none':'block');
+}
+async function loadRxManage(){
+  const kw=document.getElementById('rxmKw').value.trim();
+  try{
+    const r=await api('/rx/manage',{kw,status:RXM_STATUS==='全部'?'':RXM_STATUS});
+    if(r.code===200){ RXM_LIST=r.data||[]; renderRxManage(); }
+    else alert(r.msg||'获取处方失败');
+  }catch(e){ alert('获取处方失败：'+(e.message||e)); }
 }
 
 /* ====== 审方管理·医师管理 ====== */

@@ -361,7 +361,34 @@
           </view>
         </view>
 
-        <!-- 视图3：审方管理·医师管理（b_doctorv / save_b_doctor，无 orgno） -->
+        <!-- 视图3：审方管理·处方管理（b_rxv，默认筛选待医师审核） -->
+        <view class="doctor-manage" v-else-if="currentView === 'rxManage'">
+          <view class="rx-card">
+            <view class="dm-toolbar">
+              <input class="rx-input dm-search" v-model="rxManageKw" placeholder="姓名/查询条件" @confirm="loadRxManage" />
+              <view class="dm-btn" @click="loadRxManage">查询</view>
+            </view>
+            <view class="rx-row inline rxm-status-row">
+              <view class="rx-radio sm dot" v-for="st in rxStatusTabs" :key="st"
+                :class="{ on: rxManageStatus === st }" @click="pickRxStatus(st)">
+                <text class="rx-dot" :class="{ on: rxManageStatus === st }"></text>{{ st }}
+              </view>
+            </view>
+            <scroll-view class="dm-table-wrap" scroll-x>
+              <view class="dm-table rxm-table">
+                <view class="dm-tr dm-th">
+                  <text class="dm-td" v-for="c in rxManageCols" :key="c">{{ c }}</text>
+                </view>
+                <view class="dm-tr" v-for="(r, i) in rxManageList" :key="i">
+                  <text class="dm-td" v-for="c in rxManageCols" :key="c" :title="rxManageCell(r, c)">{{ rxManageCell(r, c) }}</text>
+                </view>
+              </view>
+            </scroll-view>
+            <view v-if="!rxManageLoading && rxManageList.length === 0" class="rx-empty">暂无处方数据</view>
+          </view>
+        </view>
+
+        <!-- 视图4：审方管理·医师管理（b_doctorv / save_b_doctor，无 orgno） -->
         <view class="doctor-manage" v-else-if="currentView === 'doctorManage'">
           <view class="rx-card">
             <view class="dm-toolbar">
@@ -470,7 +497,7 @@
 
 <script>
 import LoginView from '@/components/login-view.vue'
-import { getNums, getChart, getExpire, getRxGoods, getRxOpts, getCommonGoods, saveRx, getDict, getMember, getDoctors, saveDoctor } from '@/common/api'
+import { getNums, getChart, getExpire, getRxGoods, getRxOpts, getCommonGoods, saveRx, getDict, getMember, getRxManage, getDoctors, saveDoctor } from '@/common/api'
 import { getUser, getToken, clearAuth } from '@/common/auth'
 import { BASE_URL } from '@/common/config'
 
@@ -497,8 +524,22 @@ export default {
       ],
       error: '',
       expireNoticeApi: '',
-      // 内容视图：home=工作台统计，rxApply=处方申请，doctorManage=医师管理
+      // 内容视图：home=工作台统计，rxApply=处方申请，rxManage=处方管理，doctorManage=医师管理
       currentView: 'home',
+      // 审方管理·处方管理（b_rxv 全部列顺序，默认筛选待医师审核）
+      rxManageKw: '',
+      rxManageStatus: '待医师审核',
+      rxStatusTabs: ['待医师审核', '待药师审核', '已审核', '已驳回', '全部'],
+      rxManageList: [],
+      rxManageLoading: false,
+      rxManageCols: [
+        '编号', '状态', '机构系统码', '机构', '处方类型', '调配', '开方日期', '开方时间',
+        '药师', '药师审批时间', '医师', '医师通过日期', '医师通过时间', '药品类型', '是否六岁以上',
+        '姓名', '性别', '年龄', '月份', '体重', '证件类型', '证件号', '监护人姓名', '监护人证件类型',
+        '监护人证件号', '监护人手机号', '地址', '主诉', '过敏史', '总金额', '备注', 'imgurl',
+        '问诊方式', '咨询方式', '复诊', '诊断', '驳回原因', '打印状态', 'makerimg', 'passerimg',
+        'doctorimg', '药品信息', 'py', 'allpy', '系统码', '查询条件'
+      ],
       // 审方管理·医师管理（b_doctorv / save_b_doctor，无 orgno）
       docKw: '',
       doctorList: [],
@@ -718,6 +759,10 @@ export default {
         // 处方列表暂未构建，停留首页并提示（后续模块实现）
         this.currentView = 'home'
         uni.showToast({ icon: 'none', title: '处方列表模块构建中' })
+      } else if (gi === 3 && (ci === 0 || child === '处方管理')) {
+        // 审方管理(组3) -> 处方管理
+        this.currentView = 'rxManage'
+        this.loadRxManage()
       } else if (gi === 3 && (ci === 1 || child === '医师管理')) {
         // 审方管理(组3) -> 医师管理
         this.currentView = 'doctorManage'
@@ -730,6 +775,26 @@ export default {
       this.activeSub = ''
       this.currentView = 'home'
       uni.showToast({ icon: 'none', title: '修改密码模块构建中' })
+    },
+    /* ====== 审方管理·处方管理（b_rxv） ====== */
+    pickRxStatus(st) {
+      this.rxManageStatus = st
+      this.loadRxManage()
+    },
+    rxManageCell(row, key) {
+      const v = row[key]
+      return v === null || v === undefined ? '' : String(v)
+    },
+    loadRxManage() {
+      this.rxManageLoading = true
+      getRxManage({
+        kw: this.rxManageKw,
+        status: this.rxManageStatus === '全部' ? '' : this.rxManageStatus
+      }).then((res) => {
+        this.rxManageLoading = false
+        if (res.code === 200) this.rxManageList = res.data || []
+        else uni.showToast({ icon: 'none', title: res.msg || '获取处方失败' })
+      }).catch((err) => { this.rxManageLoading = false; this.handleAuthError(err) })
     },
     /* ====== 审方管理·医师管理 ====== */
     docCell(row, key) {
@@ -1591,6 +1656,8 @@ export default {
 /* 医师管理 */
 .doctor-manage { padding: 20rpx 40rpx 60rpx; }
 .dm-toolbar { display: flex; align-items: center; gap: 16rpx; margin-bottom: 24rpx; }
+.rxm-status-row { flex-wrap: wrap; margin-bottom: 24rpx; }
+.rxm-table > .dm-tr > .dm-td:first-child { width: 360rpx; min-width: 360rpx; }
 .dm-search { flex: 1; max-width: 480rpx; }
 .dm-btn { padding: 0 32rpx; height: 72rpx; line-height: 72rpx; font-size: 26rpx; color: #4a463e; background: #f0eadb; border-radius: 8rpx; white-space: nowrap; }
 .dm-btn.primary { background: #307a53; color: #fff; }

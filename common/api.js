@@ -81,6 +81,14 @@ export function getMember(params) {
   return request('/tdzcf/member', 'POST', params || {})
 }
 
+/* ==================== 审方管理·处方管理 ==================== */
+
+/** 处方管理列表：b_rxv，可按中文状态 status / 关键词 kw 过滤 */
+export function getRxManage(params) {
+  if (USE_MOCK) return Promise.resolve({ code: 200, msg: '成功', data: [] })
+  return request('/tdzcf/rx/manage', 'POST', params || {})
+}
+
 /* ==================== 审方管理·医师管理 ==================== */
 
 /** 医师列表：b_doctorv，可带 kw/no 过滤（无 orgno） */
