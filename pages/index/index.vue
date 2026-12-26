@@ -692,6 +692,10 @@ export default {
     docCell(row, key) {
       const v = row[key]
       if (v === null || v === undefined) return ''
+      if (key === '编号') {
+        const n = Number(v)
+        return Number.isFinite(n) && n > 0 ? String(n).padStart(4, '0') : String(v)
+      }
       if (key === '禁用') return v === true || v === 1 || v === 'true' || v === '√' ? '是' : '否'
       return String(v)
     },
