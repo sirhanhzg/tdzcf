@@ -372,9 +372,9 @@
                   <text class="dm-td" v-for="c in docCols" :key="c.key">{{ c.label }}</text>
                   <text class="dm-td dm-op">操作</text>
                 </view>
-                <view class="dm-tr" v-for="(r, i) in doctorList" :key="i" @click="openDoctorEdit(r)">
+                <view class="dm-tr" v-for="(r, i) in doctorList" :key="i" @dblclick="openDoctorEdit(r)">
                   <text class="dm-td" v-for="c in docCols" :key="c.key">{{ docCell(r, c.key) }}</text>
-                  <text class="dm-td dm-op">编辑</text>
+                  <text class="dm-td dm-op" @click.stop="openDoctorEdit(r)" @dblclick.stop>编辑</text>
                 </view>
               </view>
             </scroll-view>
