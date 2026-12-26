@@ -1559,9 +1559,9 @@ export default {
 .dp-row.dp-img-row > .dp-field { flex: 1; }
 .dp-field.full { flex: none; width: 100%; }
 .dp-label { display: block; width: 180rpx; flex-shrink: 0; font-size: 26rpx; color: #4a463e; text-align: right; margin-right: 16rpx; }
-.dp-val { flex: 1; font-size: 26rpx; color: #7d7563; text-align: right; }
-.dp-field .rx-input, .dp-textarea { text-align: right; }
-.dp-field .rx-row.inline { justify-content: flex-end; }
+.dp-val { flex: 1; font-size: 26rpx; color: #7d7563; text-align: left; }
+.dp-field .rx-input, .dp-textarea { text-align: left; }
+.dp-field .rx-row.inline { justify-content: flex-start; }
 .dp-textarea { flex: 1; height: 120rpx; padding: 10rpx 20rpx; font-size: 26rpx; color: #3a352c; border: 2rpx solid #e4ddca; border-radius: 8rpx; background: #fff; box-sizing: border-box; }
 .dp-upload { width: 128rpx; height: 128rpx; border: 2rpx dashed #d9d9d9; border-radius: 8rpx; display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; }
 .dp-upload-img { width: 100%; height: 100%; }
