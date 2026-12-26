@@ -462,6 +462,14 @@
                   </view>
                 </view>
                 <view class="dp-row">
+                  <view class="dp-field full"><text class="dp-label">手写签名</text>
+                    <view class="dp-upload" @click="openSignPad">
+                      <image v-if="docForm.signimgurl" class="dp-upload-img" :src="docForm.signimgurl" mode="aspectFit"></image>
+                      <text v-else class="dp-upload-plus">+</text>
+                    </view>
+                  </view>
+                </view>
+                <view class="dp-row">
                   <view class="dp-field"><text class="dp-label">注册机构</text><input class="rx-input" v-model="docForm.regplace" /></view>
                   <view class="dp-field"><text class="dp-label">禁用</text>
                     <view class="rx-row inline">
@@ -486,6 +494,25 @@
             <view class="dict-foot">
               <view class="dict-cancel" @click="closeDoctorEdit">取消</view>
               <view class="dict-ok" @click="submitDoctor">保存</view>
+            </view>
+          </view>
+        </view>
+
+        <!-- 医师手写签名弹层 -->
+        <view class="goods-mask" v-if="docSignShow" @click="closeSignPad">
+          <view class="goods-panel doctor-panel" @click.stop>
+            <view class="gp-head">
+              <text class="gp-title">手写签名</text>
+              <text class="gp-close x-close" @click="closeSignPad">×</text>
+            </view>
+            <view class="sign-wrap">
+              <canvas canvas-id="doctorSignCanvas" id="doctorSignCanvas" class="sign-canvas"
+                @touchstart="signStart" @touchmove="signMove" @touchend="signEnd"
+                @mousedown="signStart" @mousemove="signMove" @mouseup="signEnd" @mouseleave="signEnd"></canvas>
+            </view>
+            <view class="dict-foot">
+              <view class="dict-cancel" @click="clearSignPad">清除</view>
+              <view class="dict-ok" @click="confirmSignPad">确认签名</view>
             </view>
           </view>
         </view>
@@ -580,12 +607,18 @@ export default {
       doctorsLoading: false,
       doctorPanel: false,
       docNameFocus: false,
+      docSignShow: false,
+      signDrawing: false,
+      signTouching: false,
+      signHasDraw: false,
+      signCtx: null,
+      signLast: null,
       docCols: [
         { key: '编号', label: '编号' }, { key: '姓名', label: '姓名' }, { key: '性别', label: '性别' },
         { key: '身份证号', label: '身份证号' }, { key: '住址', label: '住址' }, { key: '手机', label: '手机' },
         { key: '注册机构', label: '注册机构' }, { key: '禁用', label: '禁用' }
       ],
-      docForm: { no: 0, name: '', sex: 1, idno: '', addr: '', ph: '', pwd: '', intro: '', headimgurl: '', zgcerturl: '', zycerturl: '', regplace: '', fbd: 0, memo: '', mdate: '', modifydate: '', makerno: '', modifierno: '' },
+      docForm: { no: 0, name: '', sex: 1, idno: '', addr: '', ph: '', pwd: '', intro: '', headimgurl: '', zgcerturl: '', zycerturl: '', signimgurl: '', regplace: '', fbd: 0, memo: '', mdate: '', modifydate: '', makerno: '', modifierno: '' },
       // 处方申请-患者信息（对应 save_b_rx 的 bill 参数）
       rxForm: {
         preType: 1,       // 药品类型：1 西/中成药 2 中药 -> msort
@@ -888,6 +921,7 @@ export default {
           headimgurl: row['照片'] || '',
           zgcerturl: row['资格证书'] || '',
           zycerturl: row['执业证书'] || '',
+          signimgurl: row['签名'] || '',
           regplace: row['注册机构'] || '',
           fbd: b(row['禁用']),
           memo: '',
@@ -897,43 +931,108 @@ export default {
           modifierno: row['修改人'] || ''
         }
       } else {
-        this.docForm = { no: 0, name: '', sex: 1, idno: '', addr: '', ph: '', pwd: '', intro: '', headimgurl: '', zgcerturl: '', zycerturl: '', regplace: '', fbd: 0, memo: '', mdate: '', modifydate: '', makerno: '', modifierno: '' }
+        this.docForm = { no: 0, name: '', sex: 1, idno: '', addr: '', ph: '', pwd: '', intro: '', headimgurl: '', zgcerturl: '', zycerturl: '', signimgurl: '', regplace: '', fbd: 0, memo: '', mdate: '', modifydate: '', makerno: '', modifierno: '' }
       }
       this.docNameFocus = false
       this.doctorPanel = true
       this.$nextTick(() => { this.docNameFocus = true })
     },
     closeDoctorEdit() { this.doctorPanel = false; this.docNameFocus = false },
-    chooseDoctorImg(key) {
+    uploadDoctorImg(path, key) {
       const u = getUser() || {}
       let orgno = String(u['机构系统码'] || u['机构编号'] || '').replace(/^0+(?=\d)/, '')
       if (!orgno) orgno = '3'
+      uni.showLoading({ title: '上传中' })
+      uni.uploadFile({
+        url: BASE_URL + '/school/appUploadPhoto',
+        filePath: path,
+        name: 'file',
+        formData: { orgno },
+        success: (up) => {
+          let body = {}
+          try { body = JSON.parse(up.data) } catch (e) {}
+          if (body.code === 200 && body.data && body.data.imgurl) {
+            this.docForm[key] = body.data.imgurl
+            uni.showToast({ title: '上传成功', icon: 'none' })
+          } else {
+            uni.showToast({ title: body.msg || '上传失败', icon: 'none' })
+          }
+        },
+        fail: () => uni.showToast({ title: '上传失败', icon: 'none' }),
+        complete: () => uni.hideLoading()
+      })
+    },
+    chooseDoctorImg(key) {
       uni.chooseImage({
         count: 1,
         success: (res) => {
           const path = res.tempFilePaths && res.tempFilePaths[0]
-          if (!path) return
-          uni.showLoading({ title: '上传中' })
-          uni.uploadFile({
-            url: BASE_URL + '/school/appUploadPhoto',
-            filePath: path,
-            name: 'file',
-            formData: { orgno },
-            success: (up) => {
-              let body = {}
-              try { body = JSON.parse(up.data) } catch (e) {}
-              if (body.code === 200 && body.data && body.data.imgurl) {
-                this.docForm[key] = body.data.imgurl
-                uni.showToast({ title: '上传成功', icon: 'none' })
-              } else {
-                uni.showToast({ title: body.msg || '上传失败', icon: 'none' })
-              }
-            },
-            fail: () => uni.showToast({ title: '上传失败', icon: 'none' }),
-            complete: () => uni.hideLoading()
-          })
+          if (path) this.uploadDoctorImg(path, key)
         }
       })
+    },
+    /* ====== 医师手写签名 ====== */
+    openSignPad() {
+      this.docSignShow = true
+      this.signHasDraw = false
+      this.$nextTick(() => {
+        this.signCtx = uni.createCanvasContext('doctorSignCanvas', this)
+        this.signCtx.setStrokeStyle('#1a1a1a')
+        this.signCtx.setLineWidth(6)
+        this.signCtx.setLineCap('round')
+        this.signCtx.setLineJoin('round')
+      })
+    },
+    closeSignPad() { this.docSignShow = false; this.signDrawing = false },
+    signPoint(e) {
+      const t = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]) || e
+      if (t && typeof t.x === 'number' && typeof t.y === 'number') return { x: t.x, y: t.y }
+      const rect = e.currentTarget && e.currentTarget.getBoundingClientRect ? e.currentTarget.getBoundingClientRect() : null
+      return { x: (t.clientX || 0) - (rect ? rect.left : 0), y: (t.clientY || 0) - (rect ? rect.top : 0) }
+    },
+    signStart(e) {
+      if (e.type === 'mousedown' && this.signTouching) return
+      if (e.type === 'touchstart') this.signTouching = true
+      if (!this.signCtx) return
+      const p = this.signPoint(e)
+      this.signDrawing = true
+      this.signLast = p
+      this.signHasDraw = true
+      this.signCtx.beginPath()
+      this.signCtx.moveTo(p.x, p.y)
+      this.signCtx.lineTo(p.x + 0.1, p.y + 0.1)
+      this.signCtx.stroke()
+      this.signCtx.draw(true)
+    },
+    signMove(e) {
+      if (!this.signDrawing || !this.signCtx) return
+      const p = this.signPoint(e)
+      this.signCtx.beginPath()
+      this.signCtx.moveTo(this.signLast.x, this.signLast.y)
+      this.signCtx.lineTo(p.x, p.y)
+      this.signCtx.stroke()
+      this.signCtx.draw(true)
+      this.signLast = p
+    },
+    signEnd() { this.signDrawing = false; this.signTouching = false },
+    clearSignPad() {
+      if (!this.signCtx) return
+      this.signCtx.clearRect(0, 0, 2000, 1000)
+      this.signCtx.draw(true)
+      this.signHasDraw = false
+    },
+    confirmSignPad() {
+      if (!this.signHasDraw) { uni.showToast({ icon: 'none', title: '请先手写签名' }); return }
+      uni.canvasToTempFilePath({
+        canvasId: 'doctorSignCanvas',
+        success: (res) => {
+          if (res.tempFilePath) {
+            this.uploadDoctorImg(res.tempFilePath, 'signimgurl')
+            this.closeSignPad()
+          }
+        },
+        fail: () => uni.showToast({ icon: 'none', title: '签名生成失败' })
+      }, this)
     },
     submitDoctor() {
       const f = this.docForm
@@ -946,7 +1045,7 @@ export default {
       saveDoctor({
         no: f.no, name: f.name, py: '', sex: f.sex, idno: f.idno, addr: f.addr, ph: f.ph,
         pwd: f.pwd, intro: f.intro, headimgurl: f.headimgurl, zgcerturl: f.zgcerturl,
-        zycerturl: f.zycerturl, regplace: f.regplace, fbd: f.fbd, memo: f.memo
+        zycerturl: f.zycerturl, signimgurl: f.signimgurl, regplace: f.regplace, fbd: f.fbd, memo: f.memo
       }).then((res) => {
         if (res.code === 200) {
           this.closeDoctorEdit()
@@ -1768,6 +1867,8 @@ export default {
 .dp-upload { width: 128rpx; height: 128rpx; border: 2rpx dashed #d9d9d9; border-radius: 8rpx; display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; }
 .dp-upload-img { width: 100%; height: 100%; }
 .dp-upload-plus { font-size: 48rpx; color: #8c939d; line-height: 1; font-weight: 300; }
+.sign-wrap { padding: 10rpx; background: #fbfaf7; border: 2rpx solid #e4ddca; border-radius: 8rpx; }
+.sign-canvas { display: block; width: 100%; height: 360rpx; }
 
 @media (max-width: 900px) {
   .date-con { display: none; }

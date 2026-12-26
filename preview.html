@@ -249,6 +249,8 @@
   .dp-upload:hover { border-color:#409EFF; }
   .dp-upload-img { width:100%; height:100%; object-fit:cover; display:block; }
   .dp-upload-plus { font-size:24px; color:#8c939d; line-height:1; font-weight:300; }
+  .sign-wrap { padding:5px; background:#fbfaf7; border:1px solid #e4ddca; border-radius:4px; }
+  .sign-canvas { display:block; width:100%; height:180px; cursor:crosshair; touch-action:none; }
   .rx-add-btn { font-size:13px; color:#fff; background:#307a53; padding:5px 13px; border-radius:4px; cursor:pointer; }
   .rx-empty { font-size:13px; color:#a89f8c; padding:12px 0; text-align:center; }
   /* 药品查询框 + 下拉（与姓名一致风格） */
@@ -629,6 +631,14 @@
                 </div>
               </div>
               <div class="dp-row">
+                <div class="dp-field full"><span class="dp-label">手写签名</span>
+                  <div class="dp-upload" onclick="openSignPad()">
+                    <img class="dp-upload-img" id="dfSignimgurlImg" style="display:none;object-fit:contain" alt="">
+                    <span class="dp-upload-plus" id="dfSignimgurlPlus">+</span>
+                  </div>
+                </div>
+              </div>
+              <div class="dp-row">
                 <div class="dp-field"><span class="dp-label">注册机构</span><input class="rx-input" id="dfRegplace"></div>
                 <div class="dp-field"><span class="dp-label">禁用</span>
                   <div class="rx-row inline">
@@ -649,6 +659,15 @@
             </div>
           </div>
           <div class="dict-foot"><span class="dict-cancel" onclick="closeDoctorEdit()">取消</span><span class="dict-ok" onclick="submitDoctor()">保存</span></div>
+        </div>
+      </div>
+
+      <!-- 医师手写签名弹层 -->
+      <div class="goods-mask" id="signPadMask" style="display:none" onclick="closeSignPad()">
+        <div class="goods-panel doctor-panel" onclick="event.stopPropagation()">
+          <div class="gp-head"><span class="gp-title">手写签名</span><span class="gp-close x-close" onclick="closeSignPad()">×</span></div>
+          <div class="sign-wrap"><canvas id="doctorSignCanvas" class="sign-canvas"></canvas></div>
+          <div class="dict-foot"><span class="dict-cancel" onclick="clearSignPad()">清除</span><span class="dict-ok" onclick="confirmSignPad()">确认签名</span></div>
         </div>
       </div>
 
@@ -976,11 +995,12 @@ const DOC_COLS = [
   ['注册机构','注册机构'],['禁用','禁用']
 ];
 let DOCTOR_LIST = [], DOC_NO = 0, DOC_SEX = 1, DOC_FBD = 0;
-let DOC_IMGS = { headimgurl:'', zgcerturl:'', zycerturl:'' };
+let DOC_IMGS = { headimgurl:'', zgcerturl:'', zycerturl:'', signimgurl:'' };
 const DOC_IMG_IDS = {
   headimgurl:['dfHeadimgurlImg','dfHeadimgurlPlus'],
   zgcerturl:['dfZgcerturlImg','dfZgcerturlPlus'],
-  zycerturl:['dfZycerturlImg','dfZycerturlPlus']
+  zycerturl:['dfZycerturlImg','dfZycerturlPlus'],
+  signimgurl:['dfSignimgurlImg','dfSignimgurlPlus']
 };
 function docVal(r,k){
   const v=r[k];
@@ -1053,6 +1073,7 @@ function openDoctorEdit(i){
   setDocImg('headimgurl', r?(r['照片']||''):'');
   setDocImg('zgcerturl', r?(r['资格证书']||''):'');
   setDocImg('zycerturl', r?(r['执业证书']||''):'');
+  setDocImg('signimgurl', r?(r['签名']||''):'');
   document.getElementById('dfRegplace').value=r?(r['注册机构']||''):'';
   document.getElementById('dfMemo').value='';
   document.getElementById('dfMdate').textContent=r?(r['建档时间']||''):'';
@@ -1067,6 +1088,50 @@ function openDoctorEdit(i){
   setTimeout(function(){ document.getElementById('dfName').focus(); }, 0);
 }
 function closeDoctorEdit(){ document.getElementById('doctorMask').style.display='none'; }
+/* 医师手写签名画板（H5 预览：确认后以 dataURL 回填显示） */
+let SIGN_DRAWING=false, SIGN_HAS=false, SIGN_CTX=null, SIGN_LAST=null, SIGN_TOUCH=false;
+function signPos(e){
+  const t=(e.touches&&e.touches[0])||(e.changedTouches&&e.changedTouches[0])||e;
+  const c=document.getElementById('doctorSignCanvas'), r=c.getBoundingClientRect();
+  return { x:(t.clientX-r.left)*(c.width/r.width), y:(t.clientY-r.top)*(c.height/r.height) };
+}
+function signDown(e){
+  if(e.type==='mousedown'&&SIGN_TOUCH) return;
+  if(e.type==='touchstart') SIGN_TOUCH=true;
+  if(!SIGN_CTX) return;
+  e.preventDefault();
+  const p=signPos(e); SIGN_DRAWING=true; SIGN_HAS=true; SIGN_LAST=p;
+  SIGN_CTX.beginPath(); SIGN_CTX.moveTo(p.x,p.y); SIGN_CTX.lineTo(p.x+0.1,p.y+0.1); SIGN_CTX.stroke();
+}
+function signMove(e){
+  if(!SIGN_DRAWING||!SIGN_CTX) return;
+  e.preventDefault();
+  const p=signPos(e);
+  SIGN_CTX.beginPath(); SIGN_CTX.moveTo(SIGN_LAST.x,SIGN_LAST.y); SIGN_CTX.lineTo(p.x,p.y); SIGN_CTX.stroke();
+  SIGN_LAST=p;
+}
+function signUp(){ SIGN_DRAWING=false; SIGN_TOUCH=false; }
+function openSignPad(){
+  document.getElementById('signPadMask').style.display='flex';
+  const c=document.getElementById('doctorSignCanvas');
+  c.width=Math.round(c.clientWidth*2); c.height=Math.round(c.clientHeight*2);
+  SIGN_CTX=c.getContext('2d');
+  SIGN_CTX.strokeStyle='#1a1a1a'; SIGN_CTX.lineWidth=6; SIGN_CTX.lineCap='round'; SIGN_CTX.lineJoin='round';
+  SIGN_HAS=false;
+  c.onmousedown=signDown; c.onmousemove=signMove; c.ontouchstart=signDown; c.ontouchmove=signMove; c.ontouchend=signUp;
+  document.getElementById('signPadMask').style.display='flex';
+}
+function closeSignPad(){ document.getElementById('signPadMask').style.display='none'; SIGN_DRAWING=false; }
+function clearSignPad(){
+  if(!SIGN_CTX) return;
+  const c=SIGN_CTX.canvas; SIGN_CTX.clearRect(0,0,c.width,c.height); SIGN_HAS=false;
+}
+function confirmSignPad(){
+  if(!SIGN_HAS){ alert('请先手写签名'); return; }
+  setDocImg('signimgurl', document.getElementById('doctorSignCanvas').toDataURL('image/png'));
+  closeSignPad();
+}
+window.addEventListener('mouseup', signUp);
 async function submitDoctor(){
   const name=docField('dfName');
   const idno=docField('dfIdno');
@@ -1077,7 +1142,7 @@ async function submitDoctor(){
   }
   const payload={ no:DOC_NO, name, py:'', sex:DOC_SEX, idno, addr:docField('dfAddr'), ph,
     pwd, intro:docField('dfIntro'), headimgurl:DOC_IMGS.headimgurl, zgcerturl:DOC_IMGS.zgcerturl,
-    zycerturl:DOC_IMGS.zycerturl, regplace:docField('dfRegplace'), fbd:DOC_FBD, memo:docField('dfMemo') };
+    zycerturl:DOC_IMGS.zycerturl, signimgurl:DOC_IMGS.signimgurl, regplace:docField('dfRegplace'), fbd:DOC_FBD, memo:docField('dfMemo') };
   try{
     const r=await api('/doctor/save',payload);
     if(r.code===200){ closeDoctorEdit(); alert('保存成功'); loadDoctors(); }
