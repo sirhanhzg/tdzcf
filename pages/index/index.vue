@@ -592,17 +592,11 @@ export default {
       const org = String(u['机构系统码'] || u['机构编号'] || '').trim()
       return !org || Number(org) === 0
     },
-    /** 普通用户隐藏整个审方管理组；医师仅显示审方管理下的医师管理 */
+    /** 普通用户隐藏整个审方管理组；医师仅显示审方管理（处方管理、医师管理） */
     visibleMenuGroups() {
-      if (this.isDoctor) {
-        return this.menuGroups.map((g, gi) => ({
-          g: Object.assign({}, g, { children: g.children.filter((c) => c === '医师管理') }),
-          gi
-        })).filter((item) => item.g.name === '审方管理' && item.g.children.length > 0)
-      }
       return this.menuGroups
         .map((g, gi) => ({ g, gi }))
-        .filter((item) => item.g.name !== '审方管理')
+        .filter((item) => this.isDoctor ? item.g.name === '审方管理' : item.g.name !== '审方管理')
     },
     expireNotice() {
       // 首页加载后由 expire 接口刷新；接口未返回时用登录数据里的文案兜底
@@ -649,7 +643,7 @@ export default {
       this.logged = true
       this.activeKey = 'workbench'
       this.openGroup = 3
-      this.activeSub = '3-0'
+      this.activeSub = '3-1'
       this.currentView = 'doctorManage'
       this.loadDoctors()
       return
@@ -673,7 +667,7 @@ export default {
       this.activeKey = 'workbench'
       if (this.isDoctor) {
         this.openGroup = 3
-        this.activeSub = '3-0'
+        this.activeSub = '3-1'
         this.currentView = 'doctorManage'
         this.loadDoctors()
         return
