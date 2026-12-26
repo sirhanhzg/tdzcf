@@ -399,23 +399,23 @@
                   </view>
                 </view>
                 <view class="dp-field"><text class="dp-label">身份证号</text><input class="rx-input" v-model="docForm.idno" /></view>
-                <view class="dp-field"><text class="dp-label">住址</text><input class="rx-input" v-model="docForm.addr" /></view>
+                <view class="dp-field wide"><text class="dp-label">住址</text><input class="rx-input" v-model="docForm.addr" /></view>
                 <view class="dp-field"><text class="dp-label">手机</text><input class="rx-input" v-model="docForm.ph" /></view>
                 <view class="dp-field"><text class="dp-label">密码</text><input class="rx-input" v-model="docForm.pwd" /></view>
-                <view class="dp-field full"><text class="dp-label">简介</text><input class="rx-input" v-model="docForm.intro" /></view>
-                <view class="dp-field full"><text class="dp-label">照片</text>
+                <view class="dp-field full"><text class="dp-label">简介</text><textarea class="dp-textarea" v-model="docForm.intro" /></view>
+                <view class="dp-field"><text class="dp-label">照片</text>
                   <view class="dp-upload" @click="chooseDoctorImg('headimgurl')">
                     <image v-if="docForm.headimgurl" class="dp-upload-img" :src="docForm.headimgurl" mode="aspectFill"></image>
                     <text v-else class="dp-upload-plus">+</text>
                   </view>
                 </view>
-                <view class="dp-field full"><text class="dp-label">资格证书</text>
+                <view class="dp-field"><text class="dp-label">资格证书</text>
                   <view class="dp-upload" @click="chooseDoctorImg('zgcerturl')">
                     <image v-if="docForm.zgcerturl" class="dp-upload-img" :src="docForm.zgcerturl" mode="aspectFill"></image>
                     <text v-else class="dp-upload-plus">+</text>
                   </view>
                 </view>
-                <view class="dp-field full"><text class="dp-label">执业证书</text>
+                <view class="dp-field"><text class="dp-label">执业证书</text>
                   <view class="dp-upload" @click="chooseDoctorImg('zycerturl')">
                     <image v-if="docForm.zycerturl" class="dp-upload-img" :src="docForm.zycerturl" mode="aspectFill"></image>
                     <text v-else class="dp-upload-plus">+</text>
@@ -1535,16 +1535,18 @@ export default {
 .dm-td { flex: 1; min-width: 160rpx; padding: 16rpx 14rpx; font-size: 24rpx; color: #3a3630; border-right: 2rpx solid #eee6d4; display: flex; align-items: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dm-td:last-child { border-right: none; }
 .dm-td.dm-op { flex: none; min-width: 96rpx; width: 96rpx; justify-content: center; color: #307a53; }
-.goods-panel.doctor-panel { width: 84%; max-width: 1400rpx; height: auto; max-height: 86vh; }
+.goods-panel.doctor-panel { width: 92.4%; max-width: 1540rpx; height: auto; max-height: 86vh; }
 .dp-body { flex: 1; overflow-y: auto; padding: 4rpx 0; }
 .dp-grid { display: flex; flex-wrap: wrap; gap: 20rpx 28rpx; }
 .dp-field { width: calc((100% - 28rpx) / 3); display: flex; align-items: center; }
+.dp-field.wide { width: calc((200% - 28rpx) / 3); }
 .dp-field.full { width: 100%; }
 .dp-label { width: 180rpx; flex-shrink: 0; font-size: 26rpx; color: #4a463e; text-align: right; margin-right: 16rpx; }
 .dp-val { flex: 1; font-size: 26rpx; color: #7d7563; }
-.dp-upload { width: 112rpx; height: 112rpx; border: 2rpx dashed #d9d9d9; border-radius: 8rpx; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.dp-textarea { flex: 1; height: 120rpx; padding: 10rpx 20rpx; font-size: 26rpx; color: #3a352c; border: 2rpx solid #e4ddca; border-radius: 8rpx; background: #fff; box-sizing: border-box; }
+.dp-upload { width: 128rpx; height: 128rpx; border: 2rpx dashed #d9d9d9; border-radius: 8rpx; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .dp-upload-img { width: 100%; height: 100%; }
-.dp-upload-plus { font-size: 44rpx; color: #8c939d; line-height: 1; font-weight: 300; }
+.dp-upload-plus { font-size: 48rpx; color: #8c939d; line-height: 1; font-weight: 300; }
 
 @media (max-width: 900px) {
   .date-con { display: none; }
