@@ -424,7 +424,7 @@
           <view class="rx-card">
             <view class="dm-toolbar">
               <view class="dm-search-wrap">
-                <input class="rx-input dm-search" v-model="docKw" placeholder="姓名/手机/查询条件" @confirm="loadDoctors" />
+                <input class="rx-input dm-search" v-model="docKw" placeholder="姓名/助记码/手机/身份证号" @confirm="loadDoctors" />
                 <text v-if="docKw" class="dm-search-clear" @click="clearDocKw">×</text>
               </view>
               <view class="dm-btn" @click="loadDoctors">查询</view>
@@ -748,7 +748,8 @@ export default {
       docCols: [
         { key: '编号', label: '编号' }, { key: '姓名', label: '姓名' }, { key: '性别', label: '性别' },
         { key: '身份证号', label: '身份证号' }, { key: '住址', label: '住址' }, { key: '手机', label: '手机' },
-        { key: '岗位', label: '岗位' }, { key: '注册机构', label: '注册机构' }, { key: '禁用', label: '禁用' }
+        { key: '岗位', label: '岗位' }, { key: '注册机构', label: '注册机构' }, { key: '禁用', label: '禁用' },
+        { key: '助记码', label: '助记码' }
       ],
       docForm: { no: 0, name: '', sex: 1, idno: '', addr: '', ph: '', pwd: '', pst: '', intro: '', headimgurl: '', zgcerturl: '', zycerturl: '', signimgurl: '', regplace: '', fbd: 0, memo: '', mdate: '', modifydate: '', makerno: '', modifierno: '' },
       // 处方申请-患者信息（对应 save_b_rx 的 bill 参数）

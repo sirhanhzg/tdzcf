@@ -596,7 +596,7 @@
         <div class="rx-card">
           <div class="dm-toolbar">
             <div class="dm-search-wrap">
-              <input class="rx-input dm-search" id="docKw" placeholder="姓名/手机/查询条件" oninput="syncSearchClear('docKw','docKwClear')" onkeydown="if(event.key==='Enter')loadDoctors()">
+              <input class="rx-input dm-search" id="docKw" placeholder="姓名/助记码/手机/身份证号" oninput="syncSearchClear('docKw','docKwClear')" onkeydown="if(event.key==='Enter')loadDoctors()">
               <span class="dm-search-clear" id="docKwClear" onclick="clearDocKw()" style="display:none">×</span>
             </div>
             <div class="dm-btn" onclick="loadDoctors()">查询</div>
@@ -1207,7 +1207,7 @@ async function loadRxManage(){
 /* ====== 审方管理·医师管理 ====== */
 const DOC_COLS = [
   ['编号','编号'],['姓名','姓名'],['性别','性别'],['身份证号','身份证号'],['住址','住址'],['手机','手机'],
-  ['岗位','岗位'],['注册机构','注册机构'],['禁用','禁用']
+  ['岗位','岗位'],['注册机构','注册机构'],['禁用','禁用'],['助记码','助记码']
 ];
 let DOCTOR_LIST = [], DOC_NO = 0, DOC_SEX = 1, DOC_FBD = 0, DOC_PST = '';
 let DOC_IMGS = { headimgurl:'', zgcerturl:'', zycerturl:'', signimgurl:'' };
