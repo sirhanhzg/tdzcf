@@ -1548,11 +1548,14 @@ export default {
 .dm-btn { padding: 0 32rpx; height: 72rpx; line-height: 72rpx; font-size: 26rpx; color: #4a463e; background: #f0eadb; border-radius: 8rpx; white-space: nowrap; }
 .dm-btn.primary { background: #307a53; color: #fff; }
 .dm-table-wrap { width: 100%; }
-.dm-table { min-width: 100%; border: 2rpx solid #e4ddca; border-radius: 8rpx; overflow: hidden; }
+.dm-table { min-width: max-content; border: 2rpx solid #e4ddca; border-radius: 8rpx; }
 .dm-tr { display: flex; align-items: stretch; border-bottom: 2rpx solid #eee6d4; min-height: 72rpx; }
 .dm-tr:last-child { border-bottom: none; }
 .dm-th { background: #f3eee2; font-weight: 600; color: #3a352c; }
 .dm-tr:not(.dm-th):active { background: #f7f3e9; }
+.dm-tr > .dm-td:first-child { flex: none; width: 220rpx; min-width: 220rpx; position: sticky; left: 0; z-index: 1; background: #fff; }
+.dm-tr.dm-th > .dm-td:first-child { z-index: 2; background: #f3eee2; }
+.dm-tr:not(.dm-th):active > .dm-td:first-child { background: #f7f3e9; }
 .dm-td { flex: 1; min-width: 160rpx; padding: 16rpx 14rpx; font-size: 24rpx; color: #3a3630; border-right: 2rpx solid #eee6d4; display: flex; align-items: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dm-td:last-child { border-right: none; }
 .dm-td.dm-op { flex: none; min-width: 96rpx; width: 96rpx; justify-content: center; color: #307a53; }
