@@ -719,6 +719,12 @@ function applyDoctorMode(){
     firstParent.classList.add('open');
     firstParent.nextElementSibling.classList.add('show');
   }
+  // 医师登录后默认高亮处方管理
+  document.querySelectorAll('.sub-item.active').forEach(s=>s.classList.remove('active'));
+  if(IS_DOCTOR){
+    const rxm=[...document.querySelectorAll('.sub-item')].find(e=>getComputedStyle(e).display!=='none'&&e.textContent.trim()==='处方管理');
+    if(rxm) rxm.classList.add('active');
+  }
 }
 function clearSession(){ TOKEN=''; USER=null; sessionStorage.removeItem('tdzcf_token'); sessionStorage.removeItem('tdzcf_user'); }
 
@@ -764,7 +770,7 @@ async function enterApp(nums){
   // 电子处方到期提醒：先用 login 文案兜底，再用 expire 接口刷新
   applyExpireNotice((USER && USER.expireNotice) || '');
   showApp();
-  if(IS_DOCTOR){ showView('doctorManage'); loadDoctors(); return; }
+  if(IS_DOCTOR){ showView('rxManage'); loadRxManage(); return; }
   renderNums(nums||{});
   await loadRxOpts();
   await loadChart();

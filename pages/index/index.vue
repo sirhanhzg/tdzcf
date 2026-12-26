@@ -689,9 +689,9 @@ export default {
       this.logged = true
       this.activeKey = 'workbench'
       this.openGroup = this.firstMenuGroupIndex
-      this.activeSub = '3-1'
-      this.currentView = 'doctorManage'
-      this.loadDoctors()
+      this.activeSub = '3-0'
+      this.currentView = 'rxManage'
+      this.loadRxManage()
       return
     }
     getNums().then((res) => {
