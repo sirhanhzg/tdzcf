@@ -1143,7 +1143,11 @@ export default {
           this.empList = res.data || []
           this.empPosts = res.posts || []
         } else uni.showToast({ icon: 'none', title: res.msg || '获取员工失败' })
-      }).catch((err) => { this.empLoading = false; this.handleAuthError(err) })
+      }).catch((err) => {
+        this.empLoading = false
+        if (err && err.code === 401) this.toLogin()
+        else uni.showToast({ icon: 'none', title: (err && err.msg) || '获取员工失败' })
+      })
     },
     openEmpEdit(row) {
       const posts = this.empPosts || []
@@ -1185,7 +1189,10 @@ export default {
           uni.showToast({ icon: 'none', title: '保存成功' })
           this.loadEmployees()
         } else uni.showToast({ icon: 'none', title: res.msg || '保存失败' })
-      }).catch((err) => this.handleAuthError(err))
+      }).catch((err) => {
+        if (err && err.code === 401) this.toLogin()
+        else uni.showToast({ icon: 'none', title: (err && err.msg) || '保存失败' })
+      })
     },
     /* 员工手写签名（电脑 H5：类选择器定位 + 全局鼠标 + uni 画布，与医师一致） */
     findEmpSignRect() {
