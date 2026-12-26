@@ -401,8 +401,8 @@
                   </view>
                 </view>
                 <view class="dp-row">
-                  <view class="dp-field idno"><text class="dp-label">身份证号</text><input class="rx-input" v-model="docForm.idno" /></view>
-                  <view class="dp-field addr"><text class="dp-label">住址</text><input class="rx-input" v-model="docForm.addr" /></view>
+                  <view class="dp-field"><text class="dp-label">身份证号</text><input class="rx-input" v-model="docForm.idno" /></view>
+                  <view class="dp-field"><text class="dp-label">住址</text><input class="rx-input" v-model="docForm.addr" /></view>
                 </view>
                 <view class="dp-row">
                   <view class="dp-field"><text class="dp-label">手机</text><input class="rx-input" v-model="docForm.ph" /></view>
@@ -1554,11 +1554,11 @@ export default {
 .dp-grid { display: flex; flex-direction: column; gap: 20rpx; }
 .dp-row { display: flex; align-items: center; gap: 28rpx; width: 100%; }
 .dp-field { flex: 1; min-width: 0; display: flex; align-items: center; }
-.dp-field.idno { flex: 2; }
-.dp-field.addr { flex: 3; }
+.dp-row > .dp-field:nth-child(1) { flex: 2; }
+.dp-row > .dp-field:nth-child(2) { flex: 3; }
+.dp-row.dp-img-row > .dp-field { flex: 1; }
 .dp-field.full { flex: none; width: 100%; }
-.dp-label { width: 180rpx; flex-shrink: 0; font-size: 26rpx; color: #4a463e; text-align: right; margin-right: 16rpx; }
-.dp-img-row .dp-label { width: 150rpx; }
+.dp-label { display: block; width: 180rpx; flex-shrink: 0; font-size: 26rpx; color: #4a463e; text-align: right; margin-right: 16rpx; }
 .dp-val { flex: 1; font-size: 26rpx; color: #7d7563; text-align: right; }
 .dp-field .rx-input, .dp-textarea { text-align: right; }
 .dp-field .rx-row.inline { justify-content: flex-end; }

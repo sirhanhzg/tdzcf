@@ -208,11 +208,11 @@
   .dp-grid { display:flex; flex-direction:column; gap:10px; }
   .dp-row { display:flex; align-items:center; gap:14px; width:100%; }
   .dp-field { flex:1; min-width:0; display:flex; align-items:center; }
-  .dp-field.idno { flex:2; }
-  .dp-field.addr { flex:3; }
+  .dp-row > .dp-field:nth-child(1) { flex:2; }
+  .dp-row > .dp-field:nth-child(2) { flex:3; }
+  .dp-row.dp-img-row > .dp-field { flex:1; }
   .dp-field.full { flex:none; width:100%; }
-  .dp-label { width:90px; flex-shrink:0; font-size:13px; color:#4a463e; text-align:right; margin-right:8px; }
-  .dp-img-row .dp-label { width:75px; }
+  .dp-label { display:block; width:90px; flex-shrink:0; font-size:13px; color:#4a463e; text-align:right; margin-right:8px; }
   .dp-val { flex:1; font-size:13px; color:#7d7563; text-align:right; }
   .dp-field .rx-input, .dp-textarea { text-align:right; }
   .dp-field .rx-row.inline { justify-content:flex-end; }
@@ -553,8 +553,8 @@
                 </div>
               </div>
               <div class="dp-row">
-                <div class="dp-field idno"><span class="dp-label">身份证号</span><input class="rx-input" id="dfIdno"></div>
-                <div class="dp-field addr"><span class="dp-label">住址</span><input class="rx-input" id="dfAddr"></div>
+                <div class="dp-field"><span class="dp-label">身份证号</span><input class="rx-input" id="dfIdno"></div>
+                <div class="dp-field"><span class="dp-label">住址</span><input class="rx-input" id="dfAddr"></div>
               </div>
               <div class="dp-row">
                 <div class="dp-field"><span class="dp-label">手机</span><input class="rx-input" id="dfPh"></div>
