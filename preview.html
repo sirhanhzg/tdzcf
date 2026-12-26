@@ -250,7 +250,8 @@
   .dp-upload-img { width:100%; height:100%; object-fit:cover; display:block; }
   .dp-upload-plus { font-size:24px; color:#8c939d; line-height:1; font-weight:300; }
   .sign-wrap { padding:5px; background:#fbfaf7; border:1px solid #e4ddca; border-radius:4px; }
-  .sign-canvas { display:block; width:100%; height:180px; cursor:crosshair; touch-action:none; }
+  .sign-canvas { display:block; width:100%; height:180px; cursor:crosshair; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-user-drag:none; }
+  .sign-tip { font-size:12px; color:#7d7563; padding:6px 2px 0; }
   .rx-add-btn { font-size:13px; color:#fff; background:#307a53; padding:5px 13px; border-radius:4px; cursor:pointer; }
   .rx-empty { font-size:13px; color:#a89f8c; padding:12px 0; text-align:center; }
   /* 药品查询框 + 下拉（与姓名一致风格） */
@@ -667,6 +668,7 @@
         <div class="goods-panel doctor-panel" onclick="event.stopPropagation()">
           <div class="gp-head"><span class="gp-title">手写签名</span><span class="gp-close x-close" onclick="closeSignPad()">×</span></div>
           <div class="sign-wrap"><canvas id="doctorSignCanvas" class="sign-canvas"></canvas></div>
+          <div class="sign-tip">请在此区域按住鼠标或手指手写签名</div>
           <div class="dict-foot"><span class="dict-cancel" onclick="clearSignPad()">清除</span><span class="dict-ok" onclick="confirmSignPad()">确认签名</span></div>
         </div>
       </div>
@@ -1089,7 +1091,7 @@ function openDoctorEdit(i){
 }
 function closeDoctorEdit(){ document.getElementById('doctorMask').style.display='none'; }
 /* 医师手写签名画板（H5 预览：确认后以 dataURL 回填显示） */
-let SIGN_DRAWING=false, SIGN_HAS=false, SIGN_CTX=null, SIGN_LAST=null, SIGN_TOUCH=false;
+let SIGN_DRAWING=false, SIGN_HAS=false, SIGN_CTX=null, SIGN_LAST=null, SIGN_TOUCH=false, SIGN_BOUND=false;
 function signPos(e){
   const t=(e.touches&&e.touches[0])||(e.changedTouches&&e.changedTouches[0])||e;
   const c=document.getElementById('doctorSignCanvas'), r=c.getBoundingClientRect();
@@ -1099,13 +1101,14 @@ function signDown(e){
   if(e.type==='mousedown'&&SIGN_TOUCH) return;
   if(e.type==='touchstart') SIGN_TOUCH=true;
   if(!SIGN_CTX) return;
-  e.preventDefault();
+  if(e.cancelable) e.preventDefault();
+  if(window.getSelection) window.getSelection().removeAllRanges();
   const p=signPos(e); SIGN_DRAWING=true; SIGN_HAS=true; SIGN_LAST=p;
   SIGN_CTX.beginPath(); SIGN_CTX.moveTo(p.x,p.y); SIGN_CTX.lineTo(p.x+0.1,p.y+0.1); SIGN_CTX.stroke();
 }
 function signMove(e){
   if(!SIGN_DRAWING||!SIGN_CTX) return;
-  e.preventDefault();
+  if(e.cancelable) e.preventDefault();
   const p=signPos(e);
   SIGN_CTX.beginPath(); SIGN_CTX.moveTo(SIGN_LAST.x,SIGN_LAST.y); SIGN_CTX.lineTo(p.x,p.y); SIGN_CTX.stroke();
   SIGN_LAST=p;
@@ -1118,8 +1121,15 @@ function openSignPad(){
   SIGN_CTX=c.getContext('2d');
   SIGN_CTX.strokeStyle='#1a1a1a'; SIGN_CTX.lineWidth=6; SIGN_CTX.lineCap='round'; SIGN_CTX.lineJoin='round';
   SIGN_HAS=false;
-  c.onmousedown=signDown; c.onmousemove=signMove; c.ontouchstart=signDown; c.ontouchmove=signMove; c.ontouchend=signUp;
-  document.getElementById('signPadMask').style.display='flex';
+  if(!SIGN_BOUND){
+    SIGN_BOUND=true;
+    c.addEventListener('mousedown',signDown);
+    c.addEventListener('touchstart',signDown,{passive:false});
+    document.addEventListener('mousemove',signMove);
+    document.addEventListener('touchmove',signMove,{passive:false});
+    document.addEventListener('mouseup',signUp);
+    document.addEventListener('touchend',signUp);
+  }
 }
 function closeSignPad(){ document.getElementById('signPadMask').style.display='none'; SIGN_DRAWING=false; }
 function clearSignPad(){

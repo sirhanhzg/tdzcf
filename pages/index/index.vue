@@ -510,6 +510,7 @@
                 @touchstart="signStart" @touchmove="signMove" @touchend="signEnd"
                 @mousedown="signStart" @mousemove="signMove" @mouseup="signEnd" @mouseleave="signEnd"></canvas>
             </view>
+            <view class="sign-tip">请在此区域按住鼠标或手指手写签名</view>
             <view class="dict-foot">
               <view class="dict-cancel" @click="clearSignPad">清除</view>
               <view class="dict-ok" @click="confirmSignPad">确认签名</view>
@@ -613,6 +614,8 @@ export default {
       signHasDraw: false,
       signCtx: null,
       signLast: null,
+      signNative: false,
+      signNativeBound: false,
       docCols: [
         { key: '编号', label: '编号' }, { key: '姓名', label: '姓名' }, { key: '性别', label: '性别' },
         { key: '身份证号', label: '身份证号' }, { key: '住址', label: '住址' }, { key: '手机', label: '手机' },
@@ -976,6 +979,32 @@ export default {
       this.docSignShow = true
       this.signHasDraw = false
       this.$nextTick(() => {
+        // #ifdef H5
+        const c = document.getElementById('doctorSignCanvas') || document.querySelector('[canvas-id="doctorSignCanvas"]')
+        if (c) {
+          const dpr = window.devicePixelRatio || 1
+          c.width = Math.round(c.clientWidth * dpr)
+          c.height = Math.round(c.clientHeight * dpr)
+          const ctx = c.getContext('2d')
+          ctx.strokeStyle = '#1a1a1a'
+          ctx.lineWidth = 6 * dpr
+          ctx.lineCap = 'round'
+          ctx.lineJoin = 'round'
+          this.signNative = true
+          this.signCtx = ctx
+          if (!this.signNativeBound) {
+            this.signNativeBound = true
+            c.addEventListener('mousedown', (e) => this.signNativeStart(e, c))
+            c.addEventListener('touchstart', (e) => this.signNativeStart(e, c), { passive: false })
+            document.addEventListener('mousemove', (e) => this.signNativeMove(e, c))
+            document.addEventListener('touchmove', (e) => this.signNativeMove(e, c), { passive: false })
+            document.addEventListener('mouseup', () => { this.signDrawing = false })
+            document.addEventListener('touchend', () => { this.signDrawing = false })
+          }
+          return
+        }
+        // #endif
+        this.signNative = false
         this.signCtx = uni.createCanvasContext('doctorSignCanvas', this)
         this.signCtx.setStrokeStyle('#1a1a1a')
         this.signCtx.setLineWidth(6)
@@ -984,6 +1013,33 @@ export default {
       })
     },
     closeSignPad() { this.docSignShow = false; this.signDrawing = false },
+    signNativePoint(e, c) {
+      const t = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]) || e
+      const r = c.getBoundingClientRect()
+      return { x: (t.clientX - r.left) * (c.width / r.width), y: (t.clientY - r.top) * (c.height / r.height) }
+    },
+    signNativeStart(e, c) {
+      if (e.cancelable) e.preventDefault()
+      if (window.getSelection) window.getSelection().removeAllRanges()
+      const p = this.signNativePoint(e, c)
+      this.signDrawing = true
+      this.signHasDraw = true
+      this.signLast = p
+      this.signCtx.beginPath()
+      this.signCtx.moveTo(p.x, p.y)
+      this.signCtx.lineTo(p.x + 0.1, p.y + 0.1)
+      this.signCtx.stroke()
+    },
+    signNativeMove(e, c) {
+      if (!this.signDrawing || !this.signCtx) return
+      if (e.cancelable) e.preventDefault()
+      const p = this.signNativePoint(e, c)
+      this.signCtx.beginPath()
+      this.signCtx.moveTo(this.signLast.x, this.signLast.y)
+      this.signCtx.lineTo(p.x, p.y)
+      this.signCtx.stroke()
+      this.signLast = p
+    },
     signPoint(e) {
       const t = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]) || e
       if (t && typeof t.x === 'number' && typeof t.y === 'number') return { x: t.x, y: t.y }
@@ -991,6 +1047,7 @@ export default {
       return { x: (t.clientX || 0) - (rect ? rect.left : 0), y: (t.clientY || 0) - (rect ? rect.top : 0) }
     },
     signStart(e) {
+      if (this.signNative) return
       if (e.type === 'mousedown' && this.signTouching) return
       if (e.type === 'touchstart') this.signTouching = true
       if (!this.signCtx) return
@@ -1005,7 +1062,7 @@ export default {
       this.signCtx.draw(true)
     },
     signMove(e) {
-      if (!this.signDrawing || !this.signCtx) return
+      if (this.signNative || !this.signDrawing || !this.signCtx) return
       const p = this.signPoint(e)
       this.signCtx.beginPath()
       this.signCtx.moveTo(this.signLast.x, this.signLast.y)
@@ -1017,12 +1074,31 @@ export default {
     signEnd() { this.signDrawing = false; this.signTouching = false },
     clearSignPad() {
       if (!this.signCtx) return
-      this.signCtx.clearRect(0, 0, 2000, 1000)
-      this.signCtx.draw(true)
+      if (this.signNative) {
+        const c = this.signCtx.canvas
+        this.signCtx.clearRect(0, 0, c.width, c.height)
+      } else {
+        this.signCtx.clearRect(0, 0, 2000, 1000)
+        this.signCtx.draw(true)
+      }
       this.signHasDraw = false
     },
     confirmSignPad() {
       if (!this.signHasDraw) { uni.showToast({ icon: 'none', title: '请先手写签名' }); return }
+      // #ifdef H5
+      if (this.signNative) {
+        const c = document.getElementById('doctorSignCanvas') || document.querySelector('[canvas-id="doctorSignCanvas"]')
+        const dataUrl = c.toDataURL('image/png')
+        const arr = dataUrl.split(','), mime = arr[0].match(/:(.*?);/)[1]
+        const bin = atob(arr[1])
+        const u8 = new Uint8Array(bin.length)
+        for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i)
+        const url = URL.createObjectURL(new Blob([u8], { type: mime }))
+        this.uploadDoctorImg(url, 'signimgurl')
+        this.closeSignPad()
+        return
+      }
+      // #endif
       uni.canvasToTempFilePath({
         canvasId: 'doctorSignCanvas',
         success: (res) => {
@@ -1868,7 +1944,8 @@ export default {
 .dp-upload-img { width: 100%; height: 100%; }
 .dp-upload-plus { font-size: 48rpx; color: #8c939d; line-height: 1; font-weight: 300; }
 .sign-wrap { padding: 10rpx; background: #fbfaf7; border: 2rpx solid #e4ddca; border-radius: 8rpx; }
-.sign-canvas { display: block; width: 100%; height: 360rpx; }
+.sign-canvas { display: block; width: 100%; height: 360rpx; user-select: none; -webkit-user-select: none; -webkit-user-drag: none; }
+.sign-tip { font-size: 22rpx; color: #7d7563; padding: 10rpx 4rpx 0; }
 
 @media (max-width: 900px) {
   .date-con { display: none; }
