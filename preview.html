@@ -1091,10 +1091,13 @@ function openDoctorEdit(i){
 }
 function closeDoctorEdit(){ document.getElementById('doctorMask').style.display='none'; }
 /* 医师手写签名画板（H5 预览：确认后以 dataURL 回填显示） */
-let SIGN_DRAWING=false, SIGN_HAS=false, SIGN_CTX=null, SIGN_LAST=null, SIGN_TOUCH=false, SIGN_BOUND=false, SIGN_POINTER=false;
+let SIGN_DRAWING=false, SIGN_HAS=false, SIGN_CTX=null, SIGN_LAST=null, SIGN_TOUCH=false, SIGN_BOUND=false, SIGN_POINTER=false, SIGN_CANVAS=null;
+function findSignCanvas(){
+  return document.querySelector('canvas#doctorSignCanvas') || document.querySelector('canvas[canvas-id="doctorSignCanvas"]') || document.getElementById('doctorSignCanvas');
+}
 function signPos(e){
   const t=(e.touches&&e.touches[0])||(e.changedTouches&&e.changedTouches[0])||e;
-  const c=document.getElementById('doctorSignCanvas'), r=c.getBoundingClientRect();
+  const c=findSignCanvas(), r=c.getBoundingClientRect();
   return { x:(t.clientX-r.left)*(c.width/r.width), y:(t.clientY-r.top)*(c.height/r.height) };
 }
 function signDown(e){
@@ -1104,7 +1107,7 @@ function signDown(e){
   if(!SIGN_CTX) return;
   if(e.cancelable) e.preventDefault();
   if(window.getSelection) window.getSelection().removeAllRanges();
-  const c=document.getElementById('doctorSignCanvas');
+  const c=findSignCanvas();
   if(c&&c.setPointerCapture&&e.pointerId!==undefined){ try{ c.setPointerCapture(e.pointerId); }catch(_){} }
   const p=signPos(e); SIGN_DRAWING=true; SIGN_HAS=true; SIGN_LAST=p;
   SIGN_CTX.beginPath(); SIGN_CTX.moveTo(p.x,p.y); SIGN_CTX.lineTo(p.x+0.1,p.y+0.1); SIGN_CTX.stroke();
@@ -1120,21 +1123,24 @@ function signMove(e){
 function signUp(){ SIGN_DRAWING=false; SIGN_TOUCH=false; SIGN_POINTER=false; }
 function openSignPad(){
   document.getElementById('signPadMask').style.display='flex';
-  const c=document.getElementById('doctorSignCanvas');
+  const c=findSignCanvas();
   c.width=Math.round(c.clientWidth*2); c.height=Math.round(c.clientHeight*2);
   SIGN_CTX=c.getContext('2d');
   SIGN_CTX.strokeStyle='#1a1a1a'; SIGN_CTX.lineWidth=8; SIGN_CTX.lineCap='round'; SIGN_CTX.lineJoin='round';
   SIGN_HAS=false;
-  if(!SIGN_BOUND){
-    SIGN_BOUND=true;
+  if(SIGN_CANVAS!==c){
+    SIGN_CANVAS=c;
     c.addEventListener('pointerdown',signDown);
-    document.addEventListener('pointermove',signMove);
-    document.addEventListener('pointerup',signUp);
-    document.addEventListener('pointercancel',signUp);
     c.addEventListener('mousedown',signDown);
     c.addEventListener('touchstart',signDown,{passive:false});
+  }
+  if(!SIGN_BOUND){
+    SIGN_BOUND=true;
+    document.addEventListener('pointermove',signMove);
     document.addEventListener('mousemove',signMove);
     document.addEventListener('touchmove',signMove,{passive:false});
+    document.addEventListener('pointerup',signUp);
+    document.addEventListener('pointercancel',signUp);
     document.addEventListener('mouseup',signUp);
     document.addEventListener('touchend',signUp);
   }
@@ -1146,7 +1152,8 @@ function clearSignPad(){
 }
 function confirmSignPad(){
   if(!SIGN_HAS){ alert('请先手写签名'); return; }
-  setDocImg('signimgurl', document.getElementById('doctorSignCanvas').toDataURL('image/png'));
+  const c=findSignCanvas();
+  setDocImg('signimgurl', c.toDataURL('image/png'));
   closeSignPad();
 }
 window.addEventListener('mouseup', signUp);
