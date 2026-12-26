@@ -248,7 +248,7 @@
   .dp-textarea { flex:1; height:60px; padding:6px 10px; font-size:13px; color:#3a352c; border:1px solid #e4ddca; border-radius:4px; background:#fff; box-sizing:border-box; resize:vertical; }
   .dp-upload { width:64px; height:64px; border:1px dashed #d9d9d9; border-radius:4px; display:flex; align-items:center; justify-content:center; overflow:hidden; cursor:pointer; flex-shrink:0; }
   .dp-upload:hover { border-color:#409EFF; }
-  .dp-upload-img { width:100%; height:100%; object-fit:cover; display:block; }
+  .dp-upload-img { width:100%; height:100%; object-fit:cover; display:block; pointer-events:none; }
   .dp-upload-plus { font-size:24px; color:#8c939d; line-height:1; font-weight:300; }
   .sign-wrap { padding:5px; background:#fbfaf7; border:1px solid #e4ddca; border-radius:4px; }
   .sign-canvas { display:block; width:100%; height:180px; background:#fff; cursor:crosshair; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-user-drag:none; }
@@ -315,6 +315,7 @@
   .rx-submit-row { display:flex; justify-content:flex-end; margin-top:6px; }
   .rx-submit { background:#307a53; color:#fff; font-size:14px; padding:10px 36px; border-radius:5px; cursor:pointer; }
   .goods-mask { position:fixed; inset:0; z-index:50; background:rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; }
+  #empSignPad, #doctorSignPad { z-index:60; }
   .goods-panel { width:90%; max-width:800px; height:76vh; background:#fffdf8; border:1px solid #d5c9a8; border-radius:8px; display:flex; flex-direction:column; padding:14px 16px; }
   .gp-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
   .gp-title { font-size:16px; font-weight:600; color:#3a352c; }
@@ -1064,47 +1065,47 @@ async function submitEmp(){
     else alert(r.msg||'保存失败');
   }catch(e){ alert('保存失败：'+(e.message||e)); }
 }
-/* 员工手写签名（电脑 H5 原生画布） */
-let EMP_SIGN_DRAWING=false, EMP_SIGN_HAS=false, EMP_SIGN_CTX=null, EMP_SIGN_LAST=null, EMP_SIGN_BOUND=false, EMP_SIGN_CANVAS=null;
+/* 员工手写签名（电脑 H5：类选择器定位 + 全局鼠标） */
+let EMP_SIGN_DRAWING=false, EMP_SIGN_HAS=false, EMP_SIGN_CTX=null, EMP_SIGN_LAST=null, EMP_SIGN_BOUND=false, EMP_SIGN_RECT=null;
 function findEmpSignCanvas(){ return document.querySelector('#empSignPad canvas.sign-canvas') || document.querySelector('#empSignPad canvas'); }
+function findEmpSignRect(){
+  const el=findEmpSignCanvas() || document.querySelector('#empSignPad .sign-canvas');
+  if(!el) return null;
+  const r=el.getBoundingClientRect();
+  return r&&r.width>0&&r.height>0?r:null;
+}
 function openEmpSignPad(){
   document.getElementById('empSignPad').style.display='flex';
-  const init=()=>{
-    const c=findEmpSignCanvas();
-    if(!c||typeof c.getContext!=='function'||c.clientWidth<=0){ setTimeout(init,100); return; }
-    const dpr=window.devicePixelRatio||1;
-    c.width=Math.round(c.clientWidth*dpr); c.height=Math.round(c.clientHeight*dpr);
-    EMP_SIGN_CTX=c.getContext('2d');
-    EMP_SIGN_CTX.strokeStyle='#1a1a1a'; EMP_SIGN_CTX.lineWidth=8*dpr; EMP_SIGN_CTX.lineCap='round'; EMP_SIGN_CTX.lineJoin='round';
-    EMP_SIGN_HAS=false;
-    if(EMP_SIGN_CANVAS!==c){
-      EMP_SIGN_CANVAS=c;
-      c.addEventListener('pointerdown',(e)=>empSignDown(e,c));
-      c.addEventListener('mousedown',(e)=>empSignDown(e,c));
-    }
-    if(!EMP_SIGN_BOUND){
-      EMP_SIGN_BOUND=true;
-      document.addEventListener('pointermove',(e)=>empSignMove(e,findEmpSignCanvas()));
-      document.addEventListener('mousemove',(e)=>empSignMove(e,findEmpSignCanvas()));
-      const end=()=>{ EMP_SIGN_DRAWING=false; };
-      document.addEventListener('pointerup',end);
-      document.addEventListener('pointercancel',end);
-      document.addEventListener('mouseup',end);
-    }
-  };
-  setTimeout(init,0);
+  const c=findEmpSignCanvas();
+  if(!c) { setTimeout(openEmpSignPad,100); return; }
+  const dpr=window.devicePixelRatio||1;
+  c.width=Math.round(c.clientWidth*dpr); c.height=Math.round(c.clientHeight*dpr);
+  EMP_SIGN_CTX=c.getContext('2d');
+  EMP_SIGN_CTX.strokeStyle='#1a1a1a'; EMP_SIGN_CTX.lineWidth=8*dpr; EMP_SIGN_CTX.lineCap='round'; EMP_SIGN_CTX.lineJoin='round';
+  EMP_SIGN_HAS=false;
+  EMP_SIGN_RECT=findEmpSignRect();
+  if(!EMP_SIGN_BOUND){
+    EMP_SIGN_BOUND=true;
+    document.addEventListener('mousedown',(e)=>empSignDown(e));
+    document.addEventListener('mousemove',(e)=>empSignMove(e));
+    document.addEventListener('mouseup',()=>{ EMP_SIGN_DRAWING=false; });
+  }
 }
-function empSignPoint(e,c){ const r=c.getBoundingClientRect(); return {x:(e.clientX-r.left)*(c.width/r.width),y:(e.clientY-r.top)*(c.height/r.height)}; }
-function empSignDown(e,c){
+function empSignDown(e){
+  if(document.getElementById('empSignPad').style.display==='none') return;
+  const r=EMP_SIGN_RECT||findEmpSignRect();
+  if(!r||e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) return;
   if(e.cancelable) e.preventDefault();
   if(window.getSelection) window.getSelection().removeAllRanges();
-  EMP_SIGN_DRAWING=true; EMP_SIGN_HAS=true; EMP_SIGN_LAST=empSignPoint(e,c);
+  EMP_SIGN_DRAWING=true; EMP_SIGN_HAS=true; EMP_SIGN_LAST={x:e.clientX-r.left,y:e.clientY-r.top};
   EMP_SIGN_CTX.beginPath(); EMP_SIGN_CTX.moveTo(EMP_SIGN_LAST.x,EMP_SIGN_LAST.y); EMP_SIGN_CTX.lineTo(EMP_SIGN_LAST.x+0.1,EMP_SIGN_LAST.y+0.1); EMP_SIGN_CTX.stroke();
 }
-function empSignMove(e,c){
-  if(!c||!EMP_SIGN_DRAWING||!EMP_SIGN_CTX) return;
+function empSignMove(e){
+  if(document.getElementById('empSignPad').style.display==='none'||!EMP_SIGN_DRAWING||!EMP_SIGN_CTX) return;
+  const r=EMP_SIGN_RECT||findEmpSignRect();
+  if(!r) return;
   if(e.cancelable) e.preventDefault();
-  const p=empSignPoint(e,c);
+  const p={x:e.clientX-r.left,y:e.clientY-r.top};
   EMP_SIGN_CTX.beginPath(); EMP_SIGN_CTX.moveTo(EMP_SIGN_LAST.x,EMP_SIGN_LAST.y); EMP_SIGN_CTX.lineTo(p.x,p.y); EMP_SIGN_CTX.stroke();
   EMP_SIGN_LAST=p;
 }
@@ -1303,6 +1304,7 @@ function signPos(e){
   return { x:(t.clientX-r.left)*(c.width/r.width), y:(t.clientY-r.top)*(c.height/r.height) };
 }
 function signDown(e){
+  if(document.getElementById('signPadMask').style.display==='none') return;
   if((e.type==='mousedown')&&(SIGN_TOUCH||SIGN_POINTER)) return;
   if(e.type==='touchstart') SIGN_TOUCH=true;
   if(e.type==='pointerdown') SIGN_POINTER=true;
@@ -1315,7 +1317,7 @@ function signDown(e){
   SIGN_CTX.beginPath(); SIGN_CTX.moveTo(p.x,p.y); SIGN_CTX.lineTo(p.x+0.1,p.y+0.1); SIGN_CTX.stroke();
 }
 function signMove(e){
-  if(!SIGN_DRAWING||!SIGN_CTX) return;
+  if(document.getElementById('signPadMask').style.display==='none'||!SIGN_DRAWING||!SIGN_CTX) return;
   if((e.type==='mousemove'||e.type==='touchmove')&&SIGN_POINTER) return;
   if(e.cancelable) e.preventDefault();
   const p=signPos(e);

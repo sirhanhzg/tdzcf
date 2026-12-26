@@ -734,8 +734,6 @@ export default {
       empSignHasDraw: false,
       empSignRect: null,
       empSignMouseBound: false,
-      empSignCanvasBound: null,
-      empSignDocBound: false,
       empCols: [
         { key: '编号', label: '编号' }, { key: '姓名', label: '姓名' }, { key: '性别', label: '性别' },
         { key: '手机', label: '手机' }, { key: '身份证号', label: '身份证号' }, { key: '岗位', label: '岗位' },
@@ -1189,89 +1187,113 @@ export default {
         } else uni.showToast({ icon: 'none', title: res.msg || '保存失败' })
       }).catch((err) => this.handleAuthError(err))
     },
-    /* 员工手写签名（电脑 H5 原生画布） */
+    /* 员工手写签名（电脑 H5：类选择器定位 + 全局鼠标 + uni 画布，与医师一致） */
+    findEmpSignRect() {
+      const el = document.querySelector('#empSignPad canvas.sign-canvas') || document.querySelector('#empSignPad .sign-canvas')
+      if (!el) return null
+      const r = el.getBoundingClientRect()
+      return r && r.width > 0 && r.height > 0 ? r : null
+    },
     findEmpSignCanvas() {
       return document.querySelector('#empSignPad canvas.sign-canvas') || document.querySelector('#empSignPad canvas')
     },
     openEmpSignPad() {
       this.empSignPad = true
       this.empSignHasDraw = false
-      const init = () => {
-        const c = this.findEmpSignCanvas()
-        if (!c || typeof c.getContext !== 'function' || c.clientWidth <= 0) { setTimeout(init, 100); return }
-        const dpr = window.devicePixelRatio || 1
-        c.width = Math.round(c.clientWidth * dpr)
-        c.height = Math.round(c.clientHeight * dpr)
-        const ctx = c.getContext('2d')
-        ctx.strokeStyle = '#1a1a1a'; ctx.lineWidth = 8 * dpr; ctx.lineCap = 'round'; ctx.lineJoin = 'round'
-        this.empSignCtx = ctx
-        if (this.empSignCanvasBound !== c) {
-          this.empSignCanvasBound = c
-          c.addEventListener('pointerdown', (e) => this.onEmpSignDown(e, c))
-          c.addEventListener('mousedown', (e) => this.onEmpSignDown(e, c))
-        }
-        if (!this.empSignDocBound) {
-          this.empSignDocBound = true
-          document.addEventListener('pointermove', (e) => this.onEmpSignMove(e, this.findEmpSignCanvas()))
-          document.addEventListener('mousemove', (e) => this.onEmpSignMove(e, this.findEmpSignCanvas()))
-          const end = () => { this.empSignDrawing = false }
-          document.addEventListener('pointerup', end)
-          document.addEventListener('pointercancel', end)
-          document.addEventListener('mouseup', end)
+      this.empSignCtx = uni.createCanvasContext('empSignCanvas', this)
+      this.empSignCtx.setStrokeStyle('#1a1a1a')
+      this.empSignCtx.setLineWidth(6)
+      this.empSignCtx.setLineCap('round')
+      this.empSignCtx.setLineJoin('round')
+      const locate = () => {
+        const r = this.findEmpSignRect()
+        if (r) {
+          this.empSignRect = r
+          this.bindGlobalEmpSignMouse()
+        } else {
+          setTimeout(locate, 100)
         }
       }
-      this.$nextTick(init)
+      this.$nextTick(locate)
     },
-    onEmpSignDown(e, c) {
-      if (e.cancelable) e.preventDefault()
+    bindGlobalEmpSignMouse() {
+      if (this.empSignMouseBound) return
+      this.empSignMouseBound = true
+      document.addEventListener('mousedown', (e) => this.onEmpSignMouseDown(e))
+      document.addEventListener('mousemove', (e) => this.onEmpSignMouseMove(e))
+      document.addEventListener('mouseup', () => { this.empSignDrawing = false })
+    },
+    onEmpSignMouseDown(e) {
+      if (!this.empSignPad) return
+      const r = this.empSignRect || this.findEmpSignRect()
+      if (!r || e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return
+      e.preventDefault()
       if (window.getSelection) window.getSelection().removeAllRanges()
-      const r = c.getBoundingClientRect()
-      const t = (e.touches && e.touches[0]) || e
-      const p = { x: (t.clientX - r.left) * (c.width / r.width), y: (t.clientY - r.top) * (c.height / r.height) }
-      this.empSignDraw(p, true)
+      this.empSignDraw({ x: e.clientX - r.left, y: e.clientY - r.top }, true)
     },
-    onEmpSignMove(e, c) {
-      if (!c || !this.empSignDrawing || !this.empSignCtx) return
-      if (e.cancelable) e.preventDefault()
-      const r = c.getBoundingClientRect()
-      const t = (e.touches && e.touches[0]) || e
-      const p = { x: (t.clientX - r.left) * (c.width / r.width), y: (t.clientY - r.top) * (c.height / r.height) }
-      this.empSignDraw(p, false)
+    onEmpSignMouseMove(e) {
+      if (!this.empSignPad || !this.empSignDrawing) return
+      const r = this.empSignRect || this.findEmpSignRect()
+      if (!r) return
+      e.preventDefault()
+      this.empSignDraw({ x: e.clientX - r.left, y: e.clientY - r.top }, false)
     },
     empSignDraw(p, isStart) {
       if (!this.empSignCtx) return
       if (isStart) {
         this.empSignDrawing = true; this.empSignHasDraw = true; this.empSignLast = p
-        this.empSignCtx.beginPath(); this.empSignCtx.moveTo(p.x, p.y); this.empSignCtx.lineTo(p.x + 0.1, p.y + 0.1)
+        this.empSignCtx.beginPath()
+        this.empSignCtx.moveTo(p.x, p.y)
+        this.empSignCtx.lineTo(p.x + 0.1, p.y + 0.1)
       } else {
-        this.empSignCtx.beginPath(); this.empSignCtx.moveTo(this.empSignLast.x, this.empSignLast.y); this.empSignCtx.lineTo(p.x, p.y)
+        this.empSignCtx.beginPath()
+        this.empSignCtx.moveTo(this.empSignLast.x, this.empSignLast.y)
+        this.empSignCtx.lineTo(p.x, p.y)
         this.empSignLast = p
       }
       this.empSignCtx.stroke()
+      this.empSignCtx.draw(true)
     },
     closeEmpSignPad() { this.empSignPad = false; this.empSignDrawing = false },
     clearEmpSignPad() {
       if (!this.empSignCtx) return
-      const c = this.empSignCtx.canvas
-      this.empSignCtx.clearRect(0, 0, c.width, c.height)
+      this.empSignCtx.clearRect(0, 0, 2000, 1000)
+      this.empSignCtx.draw(true)
       this.empSignHasDraw = false
     },
     confirmEmpSignPad() {
       if (!this.empSignHasDraw) { uni.showToast({ icon: 'none', title: '请先手写签名' }); return }
+      // H5 优先直接取真实 canvas 导出（避开 uni 组件 id 改写导致导出失败）
       const c = this.findEmpSignCanvas()
-      if (!c) { uni.showToast({ icon: 'none', title: '签名生成失败' }); return }
-      const dataUrl = c.toDataURL('image/png')
-      const arr = dataUrl.split(','), mime = arr[0].match(/:(.*?);/)[1]
-      const bin = atob(arr[1])
-      const u8 = new Uint8Array(bin.length)
-      for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i)
-      const url = URL.createObjectURL(new Blob([u8], { type: mime }))
-      this.uploadDoctorImg(url, 'makerimg', this.empForm)
-      this.closeEmpSignPad()
+      if (c && typeof c.toDataURL === 'function') {
+        try {
+          const dataUrl = c.toDataURL('image/png')
+          const arr = dataUrl.split(','), mime = arr[0].match(/:(.*?);/)[1]
+          const bin = atob(arr[1])
+          const u8 = new Uint8Array(bin.length)
+          for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i)
+          const url = URL.createObjectURL(new Blob([u8], { type: mime }))
+          this.uploadDoctorImg(url, 'makerimg', this.empForm)
+          this.closeEmpSignPad()
+          return
+        } catch (err) {
+          console.error('员工签名导出失败：', err)
+        }
+      }
+      uni.canvasToTempFilePath({
+        canvasId: 'empSignCanvas',
+        success: (res) => {
+          if (res.tempFilePath) {
+            this.uploadDoctorImg(res.tempFilePath, 'makerimg', this.empForm)
+            this.closeEmpSignPad()
+          }
+        },
+        fail: () => uni.showToast({ icon: 'none', title: '签名生成失败' })
+      }, this)
     },
     /* ====== 医师手写签名（电脑 H5：类选择器定位 + 全局鼠标 + uni 画布） ====== */
     findSignRect() {
-      const el = document.querySelector('#signPadMask .sign-canvas') || document.querySelector('canvas.sign-canvas')
+      const el = document.querySelector('#doctorSignPad .sign-canvas') || document.querySelector('canvas.sign-canvas')
       if (!el) return null
       const r = el.getBoundingClientRect()
       return r && r.width > 0 && r.height > 0 ? r : null
@@ -1303,6 +1325,7 @@ export default {
       document.addEventListener('mouseup', () => { this.signDrawing = false })
     },
     onSignMouseDown(e) {
+      if (!this.docSignShow) return
       const r = this.signRect || this.findSignRect()
       if (!r || e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return
       e.preventDefault()
@@ -1310,7 +1333,7 @@ export default {
       this.signDraw({ x: e.clientX - r.left, y: e.clientY - r.top }, true)
     },
     onSignMouseMove(e) {
-      if (!this.signDrawing) return
+      if (!this.docSignShow || !this.signDrawing) return
       const r = this.signRect || this.findSignRect()
       if (!r) return
       e.preventDefault()
@@ -1344,7 +1367,7 @@ export default {
     confirmSignPad() {
       if (!this.signHasDraw) { uni.showToast({ icon: 'none', title: '请先手写签名' }); return }
       // H5 优先直接取真实 canvas 导出（避开 uni 组件 id 改写导致导出失败）
-      const c = document.querySelector('canvas.sign-canvas') || document.querySelector('.sign-canvas')
+      const c = document.querySelector('#doctorSignPad canvas.sign-canvas') || document.querySelector('#doctorSignPad .sign-canvas')
       if (c && typeof c.toDataURL === 'function') {
         try {
           const dataUrl = c.toDataURL('image/png')
@@ -2204,11 +2227,12 @@ export default {
 .dp-field .rx-input, .dp-textarea { text-align: left; }
 .dp-field .rx-row.inline { justify-content: flex-start; }
 .dp-textarea { flex: 1; height: 120rpx; padding: 10rpx 20rpx; font-size: 26rpx; color: #3a352c; border: 2rpx solid #e4ddca; border-radius: 8rpx; background: #fff; box-sizing: border-box; }
-.dp-upload { width: 128rpx; height: 128rpx; border: 2rpx dashed #d9d9d9; border-radius: 8rpx; display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; }
-.dp-upload-img { width: 100%; height: 100%; }
+.dp-upload { width: 128rpx; height: 128rpx; border: 2rpx dashed #d9d9d9; border-radius: 8rpx; display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; cursor: pointer; }
+.dp-upload-img { width: 100%; height: 100%; pointer-events: none; }
 .dp-upload-plus { font-size: 48rpx; color: #8c939d; line-height: 1; font-weight: 300; }
+#empSignPad, #doctorSignPad { z-index: 60; }
 .sign-wrap { padding: 10rpx; background: #fbfaf7; border: 2rpx solid #e4ddca; border-radius: 8rpx; }
-.sign-canvas { display: block; width: 100%; height: 360rpx; background: #fff; user-select: none; -webkit-user-select: none; -webkit-user-drag: none; }
+.sign-canvas { display: block; width: 100%; height: 360rpx; background: #fff; cursor: crosshair; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-user-drag: none; }
 .sign-tip { font-size: 22rpx; color: #7d7563; padding: 10rpx 4rpx 0; }
 
 @media (max-width: 900px) {
