@@ -616,6 +616,7 @@ export default {
       signLast: null,
       signNative: false,
       signNativeBound: false,
+      signPointer: false,
       docCols: [
         { key: '编号', label: '编号' }, { key: '姓名', label: '姓名' }, { key: '性别', label: '性别' },
         { key: '身份证号', label: '身份证号' }, { key: '住址', label: '住址' }, { key: '手机', label: '手机' },
@@ -987,19 +988,24 @@ export default {
           c.height = Math.round(c.clientHeight * dpr)
           const ctx = c.getContext('2d')
           ctx.strokeStyle = '#1a1a1a'
-          ctx.lineWidth = 6 * dpr
+          ctx.lineWidth = 8 * dpr
           ctx.lineCap = 'round'
           ctx.lineJoin = 'round'
           this.signNative = true
           this.signCtx = ctx
           if (!this.signNativeBound) {
             this.signNativeBound = true
+            c.addEventListener('pointerdown', (e) => this.signNativeStart(e, c))
             c.addEventListener('mousedown', (e) => this.signNativeStart(e, c))
             c.addEventListener('touchstart', (e) => this.signNativeStart(e, c), { passive: false })
+            document.addEventListener('pointermove', (e) => this.signNativeMove(e, c))
             document.addEventListener('mousemove', (e) => this.signNativeMove(e, c))
             document.addEventListener('touchmove', (e) => this.signNativeMove(e, c), { passive: false })
-            document.addEventListener('mouseup', () => { this.signDrawing = false })
-            document.addEventListener('touchend', () => { this.signDrawing = false })
+            const end = () => { this.signDrawing = false; this.signPointer = false }
+            document.addEventListener('pointerup', end)
+            document.addEventListener('pointercancel', end)
+            document.addEventListener('mouseup', end)
+            document.addEventListener('touchend', end)
           }
           return
         }
@@ -1019,8 +1025,13 @@ export default {
       return { x: (t.clientX - r.left) * (c.width / r.width), y: (t.clientY - r.top) * (c.height / r.height) }
     },
     signNativeStart(e, c) {
+      if (e.type === 'mousedown' && this.signPointer) return
+      if (e.type === 'pointerdown') this.signPointer = true
       if (e.cancelable) e.preventDefault()
       if (window.getSelection) window.getSelection().removeAllRanges()
+      if (c.setPointerCapture && e.pointerId !== undefined) {
+        try { c.setPointerCapture(e.pointerId) } catch (ignore) {}
+      }
       const p = this.signNativePoint(e, c)
       this.signDrawing = true
       this.signHasDraw = true
@@ -1032,6 +1043,7 @@ export default {
     },
     signNativeMove(e, c) {
       if (!this.signDrawing || !this.signCtx) return
+      if ((e.type === 'mousemove' || e.type === 'touchmove') && this.signPointer) return
       if (e.cancelable) e.preventDefault()
       const p = this.signNativePoint(e, c)
       this.signCtx.beginPath()
@@ -1944,7 +1956,7 @@ export default {
 .dp-upload-img { width: 100%; height: 100%; }
 .dp-upload-plus { font-size: 48rpx; color: #8c939d; line-height: 1; font-weight: 300; }
 .sign-wrap { padding: 10rpx; background: #fbfaf7; border: 2rpx solid #e4ddca; border-radius: 8rpx; }
-.sign-canvas { display: block; width: 100%; height: 360rpx; user-select: none; -webkit-user-select: none; -webkit-user-drag: none; }
+.sign-canvas { display: block; width: 100%; height: 360rpx; background: #fff; user-select: none; -webkit-user-select: none; -webkit-user-drag: none; }
 .sign-tip { font-size: 22rpx; color: #7d7563; padding: 10rpx 4rpx 0; }
 
 @media (max-width: 900px) {
