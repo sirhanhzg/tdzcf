@@ -361,7 +361,33 @@
           </view>
         </view>
 
-        <!-- 视图3：审方管理·处方管理（b_rxv，默认筛选待医师审核） -->
+        <!-- 视图3：本地管理·员工管理（b_userv，仅本机构、仅修改） -->
+        <view class="doctor-manage" v-else-if="currentView === 'employeeManage'">
+          <view class="rx-card">
+            <view class="dm-toolbar">
+              <input class="rx-input dm-search" v-model="empKw" placeholder="姓名/查询条件" @confirm="loadEmployees" />
+              <view class="dm-btn" @click="loadEmployees">查询</view>
+            </view>
+            <scroll-view class="dm-table-wrap" scroll-x>
+              <view class="dm-table">
+                <view class="dm-tr dm-th">
+                  <text class="dm-td" v-for="c in empCols" :key="c.key">{{ c.label }}</text>
+                  <text class="dm-td dm-op">操作</text>
+                </view>
+                <view class="dm-tr" v-for="(r, i) in empList" :key="i" @dblclick="openEmpEdit(r)">
+                  <text class="dm-td" v-for="c in empCols" :key="c.key">
+                    <image v-if="c.key === '签名' && r['签名']" class="emp-sign-thumb" :src="r['签名']" mode="aspectFit"></image>
+                    <text v-else>{{ empCell(r, c.key) }}</text>
+                  </text>
+                  <text class="dm-td dm-op" @click.stop="openEmpEdit(r)" @dblclick.stop>编辑</text>
+                </view>
+              </view>
+            </scroll-view>
+            <view v-if="!empLoading && empList.length === 0" class="rx-empty">暂无员工档案</view>
+          </view>
+        </view>
+
+        <!-- 视图4：审方管理·处方管理（b_rxv，默认筛选待医师审核） -->
         <view class="doctor-manage" v-else-if="currentView === 'rxManage'">
           <view class="rx-card">
             <view class="dm-toolbar">
@@ -390,7 +416,7 @@
           </view>
         </view>
 
-        <!-- 视图4：审方管理·医师管理（b_doctorv / save_b_doctor，无 orgno） -->
+        <!-- 视图5：审方管理·医师管理（b_doctorv / save_b_doctor，无 orgno） -->
         <view class="doctor-manage" v-else-if="currentView === 'doctorManage'">
           <view class="rx-card">
             <view class="dm-toolbar">
@@ -498,8 +524,79 @@
           </view>
         </view>
 
+        <!-- 员工编辑弹层（仅修改） -->
+        <view class="goods-mask" v-if="empPanel" @click="closeEmpEdit">
+          <view class="goods-panel doctor-panel" @click.stop>
+            <view class="gp-head">
+              <text class="gp-title">编辑员工</text>
+              <text class="gp-close x-close" @click="closeEmpEdit">×</text>
+            </view>
+            <scroll-view class="dp-body" scroll-y>
+              <view class="dp-grid">
+                <view class="dp-row">
+                  <view class="dp-field"><text class="dp-label">编号</text><text class="dp-val">{{ empForm.empno }}</text></view>
+                  <view class="dp-field"><text class="dp-label">姓名</text><input class="rx-input" :focus="empNameFocus" v-model="empForm.name" /></view>
+                </view>
+                <view class="dp-row">
+                  <view class="dp-field"><text class="dp-label">性别</text>
+                    <view class="rx-row inline">
+                      <view class="rx-radio sm dot" :class="{ on: Number(empForm.sex) === 1 }" @click="empForm.sex = 1"><text class="rx-dot" :class="{ on: Number(empForm.sex) === 1 }"></text>男</view>
+                      <view class="rx-radio sm dot" :class="{ on: Number(empForm.sex) === 2 }" @click="empForm.sex = 2"><text class="rx-dot" :class="{ on: Number(empForm.sex) === 2 }"></text>女</view>
+                    </view>
+                  </view>
+                  <view class="dp-field"><text class="dp-label">手机</text><input class="rx-input" v-model="empForm.ph" /></view>
+                </view>
+                <view class="dp-row">
+                  <view class="dp-field"><text class="dp-label">身份证号</text><input class="rx-input" v-model="empForm.idno" /></view>
+                  <view class="dp-field"><text class="dp-label">岗位</text>
+                    <picker mode="selector" :range="empPostNames" :value="empPostIndex" @change="onEmpPostChange" class="dm-emp-picker">
+                      <view class="rx-input emp-picker-val">{{ empPostNames[empPostIndex] || '—' }}</view>
+                    </picker>
+                  </view>
+                </view>
+                <view class="dp-row">
+                  <view class="dp-field full"><text class="dp-label">手写签名</text>
+                    <view class="dp-upload" @click="openEmpSignPad">
+                      <image v-if="empForm.makerimg" class="dp-upload-img" :src="empForm.makerimg" mode="aspectFit"></image>
+                      <text v-else class="dp-upload-plus">+</text>
+                    </view>
+                  </view>
+                </view>
+                <view class="dp-row">
+                  <view class="dp-field full"><text class="dp-label">备注</text><input class="rx-input" v-model="empForm.memo" /></view>
+                </view>
+                <view class="dp-row">
+                  <view class="dp-field"><text class="dp-label">系统码</text><text class="dp-val">{{ empForm.syscode }}</text></view>
+                </view>
+              </view>
+            </scroll-view>
+            <view class="dict-foot">
+              <view class="dict-cancel" @click="closeEmpEdit">取消</view>
+              <view class="dict-ok" @click="submitEmp">保存</view>
+            </view>
+          </view>
+        </view>
+
+        <!-- 员工手写签名弹层 -->
+        <view class="goods-mask" id="empSignPad" v-if="empSignPad" @click="closeEmpSignPad">
+          <view class="goods-panel doctor-panel" @click.stop>
+            <view class="gp-head">
+              <text class="gp-title">手写签名</text>
+              <text class="gp-close x-close" @click="closeEmpSignPad">×</text>
+            </view>
+            <view class="sign-wrap">
+              <canvas canvas-id="empSignCanvas" id="empSignCanvas" class="sign-canvas"></canvas>
+            </view>
+            <view class="sign-tip">请在此区域按住鼠标手写签名</view>
+            <view class="dict-foot">
+              <view class="dict-cancel" @click="clearEmpSignPad">清除</view>
+              <view class="dict-ok" @click="confirmEmpSignPad">确认签名</view>
+            </view>
+          </view>
+        </view>
+
         <!-- 医师手写签名弹层 -->
-        <view class="goods-mask" v-if="docSignShow" @click="closeSignPad">
+        <view class="goods-mask" id="doctorSignPad" v-if="docSignShow" @click="closeSignPad">
           <view class="goods-panel doctor-panel" @click.stop>
             <view class="gp-head">
               <text class="gp-title">手写签名</text>
@@ -543,7 +640,7 @@
 
 <script>
 import LoginView from '@/components/login-view.vue'
-import { getNums, getChart, getExpire, getRxGoods, getRxOpts, getCommonGoods, saveRx, getDict, getMember, getRxManage, getDoctors, saveDoctor } from '@/common/api'
+import { getNums, getChart, getExpire, getRxGoods, getRxOpts, getCommonGoods, saveRx, getDict, getMember, getRxManage, getDoctors, saveDoctor, getEmployees, saveEmployee } from '@/common/api'
 import { getUser, getToken, clearAuth } from '@/common/auth'
 import { BASE_URL } from '@/common/config'
 
@@ -613,6 +710,29 @@ export default {
       signLast: null,
       signRect: null,
       signMouseBound: false,
+      // 本地管理·员工管理（b_userv / b_user / save_b_user，仅本机构、仅修改）
+      empKw: '',
+      empList: [],
+      empPosts: [],
+      empLoading: false,
+      empPanel: false,
+      empNameFocus: false,
+      empForm: { no: '', name: '', sex: 1, ph: '', idno: '', pstno: '', makerimg: '', memo: '', syscode: '', empno: '' },
+      empPostIndex: 0,
+      empSignPad: false,
+      empSignCtx: null,
+      empSignLast: null,
+      empSignDrawing: false,
+      empSignHasDraw: false,
+      empSignRect: null,
+      empSignMouseBound: false,
+      empSignCanvasBound: null,
+      empSignDocBound: false,
+      empCols: [
+        { key: '编号', label: '编号' }, { key: '姓名', label: '姓名' }, { key: '性别', label: '性别' },
+        { key: '手机', label: '手机' }, { key: '身份证号', label: '身份证号' }, { key: '岗位', label: '岗位' },
+        { key: '签名', label: '签名' }, { key: '备注', label: '备注' }, { key: '系统码', label: '系统码' }
+      ],
       docCols: [
         { key: '编号', label: '编号' }, { key: '姓名', label: '姓名' }, { key: '性别', label: '性别' },
         { key: '身份证号', label: '身份证号' }, { key: '住址', label: '住址' }, { key: '手机', label: '手机' },
@@ -710,6 +830,9 @@ export default {
     firstMenuGroupIndex() {
       const list = this.visibleMenuGroups
       return list.length ? list[0].gi : -1
+    },
+    empPostNames() {
+      return (this.empPosts || []).map((p) => p.text)
     },
     expireNotice() {
       // 首页加载后由 expire 接口刷新；接口未返回时用登录数据里的文案兜底
@@ -826,6 +949,10 @@ export default {
         // 处方列表暂未构建，停留首页并提示（后续模块实现）
         this.currentView = 'home'
         uni.showToast({ icon: 'none', title: '处方列表模块构建中' })
+      } else if (gi === 2 && ci === 5) {
+        // 本地管理(组2) -> 员工管理
+        this.currentView = 'employeeManage'
+        this.loadEmployees()
       } else if (child === '处方管理' || (gi === 3 && ci === 0)) {
         // 普通用户：电子处方(组0)->处方管理，仅本 orgno；医师：审方管理(组3)->处方管理，b_rxv 全量
         this.currentView = 'rxManage'
@@ -944,7 +1071,8 @@ export default {
       this.$nextTick(() => { this.docNameFocus = true })
     },
     closeDoctorEdit() { this.doctorPanel = false; this.docNameFocus = false },
-    uploadDoctorImg(path, key) {
+    uploadDoctorImg(path, key, form) {
+      const target = form || this.docForm
       const u = getUser() || {}
       let orgno = String(u['机构系统码'] || u['机构编号'] || '').replace(/^0+(?=\d)/, '')
       if (!orgno) orgno = '3'
@@ -958,7 +1086,7 @@ export default {
           return fetch(BASE_URL + '/school/appUploadPhoto', { method: 'POST', body: fd }).then((r) => r.json())
         }).then((body) => {
           if (body && body.code === 200 && body.data && body.data.imgurl) {
-            this.docForm[key] = body.data.imgurl
+            target[key] = body.data.imgurl
             uni.showToast({ title: '上传成功', icon: 'none' })
           } else {
             uni.showToast({ title: (body && body.msg) || '上传失败', icon: 'none' })
@@ -976,7 +1104,7 @@ export default {
           let body = {}
           try { body = JSON.parse(up.data) } catch (e) {}
           if (body.code === 200 && body.data && body.data.imgurl) {
-            this.docForm[key] = body.data.imgurl
+            target[key] = body.data.imgurl
             uni.showToast({ title: '上传成功', icon: 'none' })
           } else {
             uni.showToast({ title: body.msg || '上传失败', icon: 'none' })
@@ -995,9 +1123,146 @@ export default {
         }
       })
     },
+    /* ====== 本地管理·员工管理（b_userv，仅本机构、仅修改） ====== */
+    empCell(row, key) {
+      const v = row[key]
+      return v === null || v === undefined || String(v).trim() === '' ? '--' : String(v)
+    },
+    loadEmployees() {
+      this.empLoading = true
+      getEmployees({ kw: this.empKw }).then((res) => {
+        this.empLoading = false
+        if (res.code === 200) {
+          this.empList = res.data || []
+          this.empPosts = res.posts || []
+        } else uni.showToast({ icon: 'none', title: res.msg || '获取员工失败' })
+      }).catch((err) => { this.empLoading = false; this.handleAuthError(err) })
+    },
+    openEmpEdit(row) {
+      const posts = this.empPosts || []
+      let idx = posts.findIndex((p) => String(p.text) === String(row['岗位'] || ''))
+      if (idx < 0) idx = 0
+      this.empPostIndex = idx
+      this.empForm = {
+        no: row['系统码'] || '',
+        empno: row['编号'] || '',
+        syscode: row['系统码'] || '',
+        name: row['姓名'] || '',
+        sex: Number(row['性别']) === 2 ? 2 : 1,
+        ph: row['手机'] || '',
+        idno: row['身份证号'] || '',
+        pstno: posts[idx] ? posts[idx].value : '',
+        makerimg: row['签名'] || '',
+        memo: row['备注'] || ''
+      }
+      this.empNameFocus = false
+      this.empPanel = true
+      this.$nextTick(() => { this.empNameFocus = true })
+    },
+    closeEmpEdit() { this.empPanel = false; this.empNameFocus = false },
+    onEmpPostChange(e) {
+      this.empPostIndex = Number(e.detail.value) || 0
+      const p = this.empPosts[this.empPostIndex]
+      this.empForm.pstno = p ? p.value : ''
+    },
+    submitEmp() {
+      const f = this.empForm
+      if (!String(f.name || '').trim()) { uni.showToast({ icon: 'none', title: '请填写姓名' }); return }
+      if (!String(f.ph || '').trim()) { uni.showToast({ icon: 'none', title: '请填写手机' }); return }
+      saveEmployee({
+        no: f.no, name: f.name, sex: f.sex, ph: f.ph, idno: f.idno,
+        pstno: f.pstno, makerimg: f.makerimg, memo: f.memo
+      }).then((res) => {
+        if (res.code === 200) {
+          this.closeEmpEdit()
+          uni.showToast({ icon: 'none', title: '保存成功' })
+          this.loadEmployees()
+        } else uni.showToast({ icon: 'none', title: res.msg || '保存失败' })
+      }).catch((err) => this.handleAuthError(err))
+    },
+    /* 员工手写签名（电脑 H5 原生画布） */
+    findEmpSignCanvas() {
+      return document.querySelector('#empSignPad canvas.sign-canvas') || document.querySelector('#empSignPad canvas')
+    },
+    openEmpSignPad() {
+      this.empSignPad = true
+      this.empSignHasDraw = false
+      const init = () => {
+        const c = this.findEmpSignCanvas()
+        if (!c || typeof c.getContext !== 'function' || c.clientWidth <= 0) { setTimeout(init, 100); return }
+        const dpr = window.devicePixelRatio || 1
+        c.width = Math.round(c.clientWidth * dpr)
+        c.height = Math.round(c.clientHeight * dpr)
+        const ctx = c.getContext('2d')
+        ctx.strokeStyle = '#1a1a1a'; ctx.lineWidth = 8 * dpr; ctx.lineCap = 'round'; ctx.lineJoin = 'round'
+        this.empSignCtx = ctx
+        if (this.empSignCanvasBound !== c) {
+          this.empSignCanvasBound = c
+          c.addEventListener('pointerdown', (e) => this.onEmpSignDown(e, c))
+          c.addEventListener('mousedown', (e) => this.onEmpSignDown(e, c))
+        }
+        if (!this.empSignDocBound) {
+          this.empSignDocBound = true
+          document.addEventListener('pointermove', (e) => this.onEmpSignMove(e, this.findEmpSignCanvas()))
+          document.addEventListener('mousemove', (e) => this.onEmpSignMove(e, this.findEmpSignCanvas()))
+          const end = () => { this.empSignDrawing = false }
+          document.addEventListener('pointerup', end)
+          document.addEventListener('pointercancel', end)
+          document.addEventListener('mouseup', end)
+        }
+      }
+      this.$nextTick(init)
+    },
+    onEmpSignDown(e, c) {
+      if (e.cancelable) e.preventDefault()
+      if (window.getSelection) window.getSelection().removeAllRanges()
+      const r = c.getBoundingClientRect()
+      const t = (e.touches && e.touches[0]) || e
+      const p = { x: (t.clientX - r.left) * (c.width / r.width), y: (t.clientY - r.top) * (c.height / r.height) }
+      this.empSignDraw(p, true)
+    },
+    onEmpSignMove(e, c) {
+      if (!c || !this.empSignDrawing || !this.empSignCtx) return
+      if (e.cancelable) e.preventDefault()
+      const r = c.getBoundingClientRect()
+      const t = (e.touches && e.touches[0]) || e
+      const p = { x: (t.clientX - r.left) * (c.width / r.width), y: (t.clientY - r.top) * (c.height / r.height) }
+      this.empSignDraw(p, false)
+    },
+    empSignDraw(p, isStart) {
+      if (!this.empSignCtx) return
+      if (isStart) {
+        this.empSignDrawing = true; this.empSignHasDraw = true; this.empSignLast = p
+        this.empSignCtx.beginPath(); this.empSignCtx.moveTo(p.x, p.y); this.empSignCtx.lineTo(p.x + 0.1, p.y + 0.1)
+      } else {
+        this.empSignCtx.beginPath(); this.empSignCtx.moveTo(this.empSignLast.x, this.empSignLast.y); this.empSignCtx.lineTo(p.x, p.y)
+        this.empSignLast = p
+      }
+      this.empSignCtx.stroke()
+    },
+    closeEmpSignPad() { this.empSignPad = false; this.empSignDrawing = false },
+    clearEmpSignPad() {
+      if (!this.empSignCtx) return
+      const c = this.empSignCtx.canvas
+      this.empSignCtx.clearRect(0, 0, c.width, c.height)
+      this.empSignHasDraw = false
+    },
+    confirmEmpSignPad() {
+      if (!this.empSignHasDraw) { uni.showToast({ icon: 'none', title: '请先手写签名' }); return }
+      const c = this.findEmpSignCanvas()
+      if (!c) { uni.showToast({ icon: 'none', title: '签名生成失败' }); return }
+      const dataUrl = c.toDataURL('image/png')
+      const arr = dataUrl.split(','), mime = arr[0].match(/:(.*?);/)[1]
+      const bin = atob(arr[1])
+      const u8 = new Uint8Array(bin.length)
+      for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i)
+      const url = URL.createObjectURL(new Blob([u8], { type: mime }))
+      this.uploadDoctorImg(url, 'makerimg', this.empForm)
+      this.closeEmpSignPad()
+    },
     /* ====== 医师手写签名（电脑 H5：类选择器定位 + 全局鼠标 + uni 画布） ====== */
     findSignRect() {
-      const el = document.querySelector('canvas.sign-canvas') || document.querySelector('.sign-canvas')
+      const el = document.querySelector('#signPadMask .sign-canvas') || document.querySelector('canvas.sign-canvas')
       if (!el) return null
       const r = el.getBoundingClientRect()
       return r && r.width > 0 && r.height > 0 ? r : null
@@ -1877,6 +2142,9 @@ export default {
 .doctor-manage { padding: 20rpx 40rpx 60rpx; }
 .dm-toolbar { display: flex; align-items: center; gap: 16rpx; margin-bottom: 24rpx; }
 .rxm-status-row { flex-wrap: wrap; margin-bottom: 24rpx; }
+.emp-sign-thumb { width: 64rpx; height: 48rpx; flex-shrink: 0; }
+.dm-emp-picker { flex: 1; min-width: 0; }
+.emp-picker-val { display: flex; align-items: center; }
 .rxm-list { min-width: 1940rpx; border-top: 2rpx solid #ecebe8; }
 .rxm-tr { display: flex; align-items: flex-start; border-bottom: 2rpx solid #ecebe8; }
 .rxm-th { background: #f8f8f6; color: #7d7563; font-weight: 600; }

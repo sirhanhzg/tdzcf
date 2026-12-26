@@ -81,6 +81,20 @@ export function getMember(params) {
   return request('/tdzcf/member', 'POST', params || {})
 }
 
+/* ==================== 本地管理·员工管理 ==================== */
+
+/** 员工列表：b_userv，按本机构过滤，附带岗位下拉选项 */
+export function getEmployees(params) {
+  if (USE_MOCK) return Promise.resolve({ code: 200, msg: '成功', data: [], posts: [] })
+  return request('/tdzcf/employee/list', 'POST', params || {})
+}
+
+/** 员工保存：仅修改，调用 save_b_user */
+export function saveEmployee(data) {
+  if (USE_MOCK) return Promise.resolve({ code: 200, msg: '成功', data: {} })
+  return request('/tdzcf/employee/save', 'POST', data)
+}
+
 /* ==================== 审方管理·处方管理 ==================== */
 
 /** 处方管理列表：b_rxv，可按中文状态 status / 关键词 kw 过滤 */

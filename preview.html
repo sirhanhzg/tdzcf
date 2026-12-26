@@ -194,6 +194,7 @@
   .doctor-manage { padding:10px 20px 30px; }
   .dm-toolbar { display:flex; align-items:center; gap:8px; margin-bottom:12px; }
   .rxm-status-row { flex-wrap:wrap; margin-bottom:12px; }
+  .emp-sign-thumb { width:32px; height:24px; object-fit:contain; display:block; }
   .rxm-list { min-width:970px; border-top:1px solid #ecebe8; }
   .rxm-tr { display:flex; align-items:flex-start; border-bottom:1px solid #ecebe8; }
   .rxm-th { background:#f8f8f6; color:#7d7563; font-weight:600; }
@@ -554,7 +555,21 @@
         <div class="rx-submit-row"><div class="rx-submit" id="rxSubmit" onclick="submitRx()">提交申请</div></div>
       </div>
 
-      <!-- 视图3：审方管理·处方管理（b_rxv，默认筛选待医师审核） -->
+      <!-- 视图3：本地管理·员工管理（b_userv，仅本机构、仅修改） -->
+      <div class="doctor-manage" id="employeeManageView" style="display:none">
+        <div class="rx-card">
+          <div class="dm-toolbar">
+            <input class="rx-input dm-search" id="empKw" placeholder="姓名/查询条件" onkeydown="if(event.key==='Enter')loadEmployees()">
+            <div class="dm-btn" onclick="loadEmployees()">查询</div>
+          </div>
+          <div class="dm-table-wrap">
+            <div class="dm-table" id="empTable"></div>
+          </div>
+          <div class="rx-empty" id="empEmpty" style="display:none">暂无员工档案</div>
+        </div>
+      </div>
+
+      <!-- 视图4：审方管理·处方管理（b_rxv，默认筛选待医师审核） -->
       <div class="doctor-manage" id="rxManageView" style="display:none">
         <div class="rx-card">
           <div class="dm-toolbar">
@@ -660,6 +675,61 @@
             </div>
           </div>
           <div class="dict-foot"><span class="dict-cancel" onclick="closeDoctorEdit()">取消</span><span class="dict-ok" onclick="submitDoctor()">保存</span></div>
+        </div>
+      </div>
+
+      <!-- 员工编辑弹层（仅修改） -->
+      <div class="goods-mask" id="empPanelMask" style="display:none" onclick="closeEmpEdit()">
+        <div class="goods-panel doctor-panel" onclick="event.stopPropagation()">
+          <div class="gp-head"><span class="gp-title">编辑员工</span><span class="gp-close x-close" onclick="closeEmpEdit()">×</span></div>
+          <div class="dp-body">
+            <div class="dp-grid">
+              <div class="dp-row">
+                <div class="dp-field"><span class="dp-label">编号</span><span class="dp-val" id="efEmpno"></span></div>
+                <div class="dp-field"><span class="dp-label">姓名</span><input class="rx-input" id="efName"></div>
+              </div>
+              <div class="dp-row">
+                <div class="dp-field"><span class="dp-label">性别</span>
+                  <div class="rx-row inline">
+                    <span class="rx-radio sm dot on" id="efSex1" onclick="setEmpSex(1)"><i class="rx-dot on"></i>男</span>
+                    <span class="rx-radio sm dot" id="efSex2" onclick="setEmpSex(2)"><i class="rx-dot"></i>女</span>
+                  </div>
+                </div>
+                <div class="dp-field"><span class="dp-label">手机</span><input class="rx-input" id="efPh"></div>
+              </div>
+              <div class="dp-row">
+                <div class="dp-field"><span class="dp-label">身份证号</span><input class="rx-input" id="efIdno"></div>
+                <div class="dp-field"><span class="dp-label">岗位</span>
+                  <select class="rx-input" id="efPstno"></select>
+                </div>
+              </div>
+              <div class="dp-row">
+                <div class="dp-field full"><span class="dp-label">手写签名</span>
+                  <div class="dp-upload" onclick="openEmpSignPad()">
+                    <img class="dp-upload-img" id="efSignImg" style="display:none;object-fit:contain" alt="">
+                    <span class="dp-upload-plus" id="efSignPlus">+</span>
+                  </div>
+                </div>
+              </div>
+              <div class="dp-row">
+                <div class="dp-field full"><span class="dp-label">备注</span><input class="rx-input" id="efMemo"></div>
+              </div>
+              <div class="dp-row">
+                <div class="dp-field"><span class="dp-label">系统码</span><span class="dp-val" id="efSyscode"></span></div>
+              </div>
+            </div>
+          </div>
+          <div class="dict-foot"><span class="dict-cancel" onclick="closeEmpEdit()">取消</span><span class="dict-ok" onclick="submitEmp()">保存</span></div>
+        </div>
+      </div>
+
+      <!-- 员工手写签名弹层 -->
+      <div class="goods-mask" id="empSignPad" style="display:none" onclick="closeEmpSignPad()">
+        <div class="goods-panel doctor-panel" onclick="event.stopPropagation()">
+          <div class="gp-head"><span class="gp-title">手写签名</span><span class="gp-close x-close" onclick="closeEmpSignPad()">×</span></div>
+          <div class="sign-wrap"><canvas id="empSignCanvas" class="sign-canvas"></canvas></div>
+          <div class="sign-tip">请在此区域按住鼠标手写签名</div>
+          <div class="dict-foot"><span class="dict-cancel" onclick="clearEmpSignPad()">清除</span><span class="dict-ok" onclick="confirmEmpSignPad()">确认签名</span></div>
         </div>
       </div>
 
@@ -902,6 +972,7 @@ function showView(v){
   document.getElementById('rxApplyView').style.display = (v==='rxApply')?'block':'none';
   document.getElementById('doctorManageView').style.display = (v==='doctorManage')?'block':'none';
   document.getElementById('rxManageView').style.display = (v==='rxManage')?'block':'none';
+  document.getElementById('employeeManageView').style.display = (v==='employeeManage')?'block':'none';
 }
 /* 子菜单点击：高亮 + 视图切换 */
 function clickSub(el){
@@ -910,6 +981,7 @@ function clickSub(el){
   el.classList.add('active');
   const t=el.textContent.trim();
   if(t==='处方申请'){ showView('rxApply'); }
+  else if(t==='员工管理'){ showView('employeeManage'); loadEmployees(); }
   else if(t==='处方管理'){ showView('rxManage'); loadRxManage(); }
   else if(t==='医师管理'){ showView('doctorManage'); loadDoctors(); }
   else {
@@ -923,6 +995,121 @@ function goWorkbench(el){
   document.querySelectorAll('.menu-item').forEach(s=>s.classList.remove('active'));
   el.classList.add('active');
   showView('home');
+}
+
+/* ====== 本地管理·员工管理（b_userv，仅本机构、仅修改） ====== */
+const EMP_COLS = [
+  ['编号','编号'],['姓名','姓名'],['性别','性别'],['手机','手机'],['身份证号','身份证号'],
+  ['岗位','岗位'],['签名','签名'],['备注','备注'],['系统码','系统码']
+];
+let EMP_LIST=[], EMP_POSTS=[], EMP_NO='', EMP_SIGN='', EMP_SEX=1;
+function empVal(r,k){ const v=r[k]; return v===null||v===undefined||String(v).trim()===''?'--':String(v); }
+function renderEmployees(){
+  const box=document.getElementById('empTable');
+  let h='<div class="dm-tr dm-th">'+EMP_COLS.map(c=>'<span class="dm-td">'+c[1]+'</span>').join('')+'<span class="dm-td dm-op">操作</span></div>';
+  EMP_LIST.forEach((r,i)=>{
+    h+='<div class="dm-tr" ondblclick="openEmpEdit('+i+')">'+
+      EMP_COLS.map(c=>c[0]==='签名'
+        ? '<span class="dm-td">'+(r['签名']?'<img class="emp-sign-thumb" src="'+escHtml(r['签名'])+'" alt="">':'--')+'</span>'
+        : '<span class="dm-td" title="'+escHtml(empVal(r,c[0]))+'">'+escHtml(empVal(r,c[0]))+'</span>').join('')+
+      '<span class="dm-td dm-op" onclick="event.stopPropagation();openEmpEdit('+i+')" ondblclick="event.stopPropagation()">编辑</span></div>';
+  });
+  box.innerHTML=h;
+  document.getElementById('empEmpty').style.display=(EMP_LIST.length?'none':'block');
+}
+async function loadEmployees(){
+  const kw=document.getElementById('empKw').value.trim();
+  try{
+    const r=await api('/employee/list',{kw});
+    if(r.code===200){ EMP_LIST=r.data||[]; EMP_POSTS=r.posts||[]; renderEmployees(); }
+    else alert(r.msg||'获取员工失败');
+  }catch(e){ alert('获取员工失败：'+(e.message||e)); }
+}
+function setEmpSex(v){ EMP_SEX=v; setDocRadio(['efSex1','efSex2'], v===1?0:1); }
+function openEmpEdit(i){
+  const r=EMP_LIST[i]; if(!r) return;
+  EMP_NO=r['系统码']||''; EMP_SIGN=r['签名']||''; EMP_SEX=Number(r['性别'])===2?2:1;
+  document.getElementById('efEmpno').textContent=r['编号']||'';
+  document.getElementById('efSyscode').textContent=EMP_NO;
+  document.getElementById('efName').value=r['姓名']||'';
+  document.getElementById('efPh').value=r['手机']||'';
+  document.getElementById('efIdno').value=r['身份证号']||'';
+  document.getElementById('efMemo').value=r['备注']||'';
+  const sel=document.getElementById('efPstno');
+  sel.innerHTML='<option value="">—</option>'+EMP_POSTS.map(p=>'<option value="'+escHtml(p.value)+'"'+(p.text===r['岗位']?' selected':'')+'>'+escHtml(p.text)+'</option>').join('');
+  const img=document.getElementById('efSignImg');
+  if(EMP_SIGN){ img.src=EMP_SIGN; img.style.display='block'; } else { img.removeAttribute('src'); img.style.display='none'; }
+  document.getElementById('efSignPlus').style.display=EMP_SIGN?'none':'block';
+  setEmpSex(EMP_SEX);
+  document.getElementById('empPanelMask').style.display='flex';
+}
+function closeEmpEdit(){ document.getElementById('empPanelMask').style.display='none'; }
+async function submitEmp(){
+  const name=document.getElementById('efName').value.trim(), ph=document.getElementById('efPh').value.trim();
+  if(!name){ alert('请填写姓名'); return; }
+  if(!ph){ alert('请填写手机'); return; }
+  const payload={ no:EMP_NO, name, sex:EMP_SEX, ph, idno:document.getElementById('efIdno').value.trim(),
+    pstno:document.getElementById('efPstno').value, makerimg:EMP_SIGN, memo:document.getElementById('efMemo').value.trim() };
+  try{
+    const r=await api('/employee/save',payload);
+    if(r.code===200){ closeEmpEdit(); alert('保存成功'); loadEmployees(); }
+    else alert(r.msg||'保存失败');
+  }catch(e){ alert('保存失败：'+(e.message||e)); }
+}
+/* 员工手写签名（电脑 H5 原生画布） */
+let EMP_SIGN_DRAWING=false, EMP_SIGN_HAS=false, EMP_SIGN_CTX=null, EMP_SIGN_LAST=null, EMP_SIGN_BOUND=false, EMP_SIGN_CANVAS=null;
+function findEmpSignCanvas(){ return document.querySelector('#empSignPad canvas.sign-canvas') || document.querySelector('#empSignPad canvas'); }
+function openEmpSignPad(){
+  document.getElementById('empSignPad').style.display='flex';
+  const init=()=>{
+    const c=findEmpSignCanvas();
+    if(!c||typeof c.getContext!=='function'||c.clientWidth<=0){ setTimeout(init,100); return; }
+    const dpr=window.devicePixelRatio||1;
+    c.width=Math.round(c.clientWidth*dpr); c.height=Math.round(c.clientHeight*dpr);
+    EMP_SIGN_CTX=c.getContext('2d');
+    EMP_SIGN_CTX.strokeStyle='#1a1a1a'; EMP_SIGN_CTX.lineWidth=8*dpr; EMP_SIGN_CTX.lineCap='round'; EMP_SIGN_CTX.lineJoin='round';
+    EMP_SIGN_HAS=false;
+    if(EMP_SIGN_CANVAS!==c){
+      EMP_SIGN_CANVAS=c;
+      c.addEventListener('pointerdown',(e)=>empSignDown(e,c));
+      c.addEventListener('mousedown',(e)=>empSignDown(e,c));
+    }
+    if(!EMP_SIGN_BOUND){
+      EMP_SIGN_BOUND=true;
+      document.addEventListener('pointermove',(e)=>empSignMove(e,findEmpSignCanvas()));
+      document.addEventListener('mousemove',(e)=>empSignMove(e,findEmpSignCanvas()));
+      const end=()=>{ EMP_SIGN_DRAWING=false; };
+      document.addEventListener('pointerup',end);
+      document.addEventListener('pointercancel',end);
+      document.addEventListener('mouseup',end);
+    }
+  };
+  setTimeout(init,0);
+}
+function empSignPoint(e,c){ const r=c.getBoundingClientRect(); return {x:(e.clientX-r.left)*(c.width/r.width),y:(e.clientY-r.top)*(c.height/r.height)}; }
+function empSignDown(e,c){
+  if(e.cancelable) e.preventDefault();
+  if(window.getSelection) window.getSelection().removeAllRanges();
+  EMP_SIGN_DRAWING=true; EMP_SIGN_HAS=true; EMP_SIGN_LAST=empSignPoint(e,c);
+  EMP_SIGN_CTX.beginPath(); EMP_SIGN_CTX.moveTo(EMP_SIGN_LAST.x,EMP_SIGN_LAST.y); EMP_SIGN_CTX.lineTo(EMP_SIGN_LAST.x+0.1,EMP_SIGN_LAST.y+0.1); EMP_SIGN_CTX.stroke();
+}
+function empSignMove(e,c){
+  if(!c||!EMP_SIGN_DRAWING||!EMP_SIGN_CTX) return;
+  if(e.cancelable) e.preventDefault();
+  const p=empSignPoint(e,c);
+  EMP_SIGN_CTX.beginPath(); EMP_SIGN_CTX.moveTo(EMP_SIGN_LAST.x,EMP_SIGN_LAST.y); EMP_SIGN_CTX.lineTo(p.x,p.y); EMP_SIGN_CTX.stroke();
+  EMP_SIGN_LAST=p;
+}
+function closeEmpSignPad(){ document.getElementById('empSignPad').style.display='none'; EMP_SIGN_DRAWING=false; }
+function clearEmpSignPad(){ if(!EMP_SIGN_CTX) return; const c=EMP_SIGN_CTX.canvas; EMP_SIGN_CTX.clearRect(0,0,c.width,c.height); EMP_SIGN_HAS=false; }
+function confirmEmpSignPad(){
+  if(!EMP_SIGN_HAS){ alert('请先手写签名'); return; }
+  const c=findEmpSignCanvas();
+  EMP_SIGN=c.toDataURL('image/png');
+  const img=document.getElementById('efSignImg');
+  img.src=EMP_SIGN; img.style.display='block';
+  document.getElementById('efSignPlus').style.display='none';
+  closeEmpSignPad();
 }
 
 /* ====== 审方管理·处方管理（b_rxv 全部列顺序，默认待医师审核） ====== */
