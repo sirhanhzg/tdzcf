@@ -391,49 +391,63 @@
             </view>
             <scroll-view class="dp-body" scroll-y>
               <view class="dp-grid">
-                <view class="dp-field"><text class="dp-label">姓名</text><input class="rx-input" v-model="docForm.name" /></view>
-                <view class="dp-field"><text class="dp-label">性别</text>
-                  <view class="rx-row inline">
-                    <view class="rx-radio sm dot" :class="{ on: Number(docForm.sex) === 1 }" @click="docForm.sex = 1"><text class="rx-dot" :class="{ on: Number(docForm.sex) === 1 }"></text>男</view>
-                    <view class="rx-radio sm dot" :class="{ on: Number(docForm.sex) === 2 }" @click="docForm.sex = 2"><text class="rx-dot" :class="{ on: Number(docForm.sex) === 2 }"></text>女</view>
+                <view class="dp-row">
+                  <view class="dp-field"><text class="dp-label">姓名</text><input class="rx-input" v-model="docForm.name" /></view>
+                  <view class="dp-field"><text class="dp-label">性别</text>
+                    <view class="rx-row inline">
+                      <view class="rx-radio sm dot" :class="{ on: Number(docForm.sex) === 1 }" @click="docForm.sex = 1"><text class="rx-dot" :class="{ on: Number(docForm.sex) === 1 }"></text>男</view>
+                      <view class="rx-radio sm dot" :class="{ on: Number(docForm.sex) === 2 }" @click="docForm.sex = 2"><text class="rx-dot" :class="{ on: Number(docForm.sex) === 2 }"></text>女</view>
+                    </view>
                   </view>
                 </view>
-                <view class="dp-field"><text class="dp-label">身份证号</text><input class="rx-input" v-model="docForm.idno" /></view>
-                <view class="dp-field wide"><text class="dp-label">住址</text><input class="rx-input" v-model="docForm.addr" /></view>
-                <view class="dp-field"><text class="dp-label">手机</text><input class="rx-input" v-model="docForm.ph" /></view>
-                <view class="dp-field"><text class="dp-label">密码</text><input class="rx-input" v-model="docForm.pwd" /></view>
+                <view class="dp-row">
+                  <view class="dp-field idno"><text class="dp-label">身份证号</text><input class="rx-input" v-model="docForm.idno" /></view>
+                  <view class="dp-field addr"><text class="dp-label">住址</text><input class="rx-input" v-model="docForm.addr" /></view>
+                </view>
+                <view class="dp-row">
+                  <view class="dp-field"><text class="dp-label">手机</text><input class="rx-input" v-model="docForm.ph" /></view>
+                  <view class="dp-field"><text class="dp-label">密码</text><input class="rx-input" v-model="docForm.pwd" /></view>
+                </view>
                 <view class="dp-field full"><text class="dp-label">简介</text><textarea class="dp-textarea" v-model="docForm.intro" /></view>
-                <view class="dp-field"><text class="dp-label">照片</text>
-                  <view class="dp-upload" @click="chooseDoctorImg('headimgurl')">
-                    <image v-if="docForm.headimgurl" class="dp-upload-img" :src="docForm.headimgurl" mode="aspectFill"></image>
-                    <text v-else class="dp-upload-plus">+</text>
+                <view class="dp-row dp-img-row">
+                  <view class="dp-field"><text class="dp-label">照片</text>
+                    <view class="dp-upload" @click="chooseDoctorImg('headimgurl')">
+                      <image v-if="docForm.headimgurl" class="dp-upload-img" :src="docForm.headimgurl" mode="aspectFill"></image>
+                      <text v-else class="dp-upload-plus">+</text>
+                    </view>
+                  </view>
+                  <view class="dp-field"><text class="dp-label">资格证书</text>
+                    <view class="dp-upload" @click="chooseDoctorImg('zgcerturl')">
+                      <image v-if="docForm.zgcerturl" class="dp-upload-img" :src="docForm.zgcerturl" mode="aspectFill"></image>
+                      <text v-else class="dp-upload-plus">+</text>
+                    </view>
+                  </view>
+                  <view class="dp-field"><text class="dp-label">执业证书</text>
+                    <view class="dp-upload" @click="chooseDoctorImg('zycerturl')">
+                      <image v-if="docForm.zycerturl" class="dp-upload-img" :src="docForm.zycerturl" mode="aspectFill"></image>
+                      <text v-else class="dp-upload-plus">+</text>
+                    </view>
                   </view>
                 </view>
-                <view class="dp-field"><text class="dp-label">资格证书</text>
-                  <view class="dp-upload" @click="chooseDoctorImg('zgcerturl')">
-                    <image v-if="docForm.zgcerturl" class="dp-upload-img" :src="docForm.zgcerturl" mode="aspectFill"></image>
-                    <text v-else class="dp-upload-plus">+</text>
-                  </view>
-                </view>
-                <view class="dp-field"><text class="dp-label">执业证书</text>
-                  <view class="dp-upload" @click="chooseDoctorImg('zycerturl')">
-                    <image v-if="docForm.zycerturl" class="dp-upload-img" :src="docForm.zycerturl" mode="aspectFill"></image>
-                    <text v-else class="dp-upload-plus">+</text>
-                  </view>
-                </view>
-                <view class="dp-field full"><text class="dp-label">注册机构</text><input class="rx-input" v-model="docForm.regplace" /></view>
-                <view class="dp-field full"><text class="dp-label">禁用</text>
-                  <view class="rx-row inline">
-                    <view class="rx-radio sm dot" :class="{ on: docForm.fbd === 0 }" @click="docForm.fbd = 0"><text class="rx-dot" :class="{ on: docForm.fbd === 0 }"></text>否</view>
-                    <view class="rx-radio sm dot" :class="{ on: docForm.fbd === 1 }" @click="docForm.fbd = 1"><text class="rx-dot" :class="{ on: docForm.fbd === 1 }"></text>是</view>
+                <view class="dp-row">
+                  <view class="dp-field"><text class="dp-label">注册机构</text><input class="rx-input" v-model="docForm.regplace" /></view>
+                  <view class="dp-field"><text class="dp-label">禁用</text>
+                    <view class="rx-row inline">
+                      <view class="rx-radio sm dot" :class="{ on: docForm.fbd === 0 }" @click="docForm.fbd = 0"><text class="rx-dot" :class="{ on: docForm.fbd === 0 }"></text>否</view>
+                      <view class="rx-radio sm dot" :class="{ on: docForm.fbd === 1 }" @click="docForm.fbd = 1"><text class="rx-dot" :class="{ on: docForm.fbd === 1 }"></text>是</view>
+                    </view>
                   </view>
                 </view>
                 <view class="dp-field full"><text class="dp-label">备注</text><input class="rx-input" v-model="docForm.memo" /></view>
                 <block v-if="docForm.no">
-                  <view class="dp-field"><text class="dp-label">建档时间</text><text class="dp-val">{{ docForm.mdate }}</text></view>
-                  <view class="dp-field"><text class="dp-label">修改时间</text><text class="dp-val">{{ docForm.modifydate }}</text></view>
-                  <view class="dp-field"><text class="dp-label">建档人</text><text class="dp-val">{{ docForm.makerno }}</text></view>
-                  <view class="dp-field"><text class="dp-label">修改人</text><text class="dp-val">{{ docForm.modifierno }}</text></view>
+                  <view class="dp-row">
+                    <view class="dp-field"><text class="dp-label">建档时间</text><text class="dp-val">{{ docForm.mdate }}</text></view>
+                    <view class="dp-field"><text class="dp-label">修改时间</text><text class="dp-val">{{ docForm.modifydate }}</text></view>
+                  </view>
+                  <view class="dp-row">
+                    <view class="dp-field"><text class="dp-label">建档人</text><text class="dp-val">{{ docForm.makerno }}</text></view>
+                    <view class="dp-field"><text class="dp-label">修改人</text><text class="dp-val">{{ docForm.modifierno }}</text></view>
+                  </view>
                 </block>
               </view>
             </scroll-view>
@@ -1537,14 +1551,19 @@ export default {
 .dm-td.dm-op { flex: none; min-width: 96rpx; width: 96rpx; justify-content: center; color: #307a53; }
 .goods-panel.doctor-panel { width: 92.4%; max-width: 1540rpx; height: auto; max-height: 86vh; }
 .dp-body { flex: 1; overflow-y: auto; padding: 4rpx 0; }
-.dp-grid { display: flex; flex-wrap: wrap; gap: 20rpx 28rpx; }
-.dp-field { width: calc((100% - 28rpx) / 3); display: flex; align-items: center; }
-.dp-field.wide { width: calc((200% - 28rpx) / 3); }
-.dp-field.full { width: 100%; }
+.dp-grid { display: flex; flex-direction: column; gap: 20rpx; }
+.dp-row { display: flex; align-items: center; gap: 28rpx; width: 100%; }
+.dp-field { flex: 1; min-width: 0; display: flex; align-items: center; }
+.dp-field.idno { flex: 2; }
+.dp-field.addr { flex: 3; }
+.dp-field.full { flex: none; width: 100%; }
 .dp-label { width: 180rpx; flex-shrink: 0; font-size: 26rpx; color: #4a463e; text-align: right; margin-right: 16rpx; }
-.dp-val { flex: 1; font-size: 26rpx; color: #7d7563; }
+.dp-img-row .dp-label { width: 150rpx; }
+.dp-val { flex: 1; font-size: 26rpx; color: #7d7563; text-align: right; }
+.dp-field .rx-input, .dp-textarea { text-align: right; }
+.dp-field .rx-row.inline { justify-content: flex-end; }
 .dp-textarea { flex: 1; height: 120rpx; padding: 10rpx 20rpx; font-size: 26rpx; color: #3a352c; border: 2rpx solid #e4ddca; border-radius: 8rpx; background: #fff; box-sizing: border-box; }
-.dp-upload { width: 128rpx; height: 128rpx; border: 2rpx dashed #d9d9d9; border-radius: 8rpx; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.dp-upload { width: 128rpx; height: 128rpx; border: 2rpx dashed #d9d9d9; border-radius: 8rpx; display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; }
 .dp-upload-img { width: 100%; height: 100%; }
 .dp-upload-plus { font-size: 48rpx; color: #8c939d; line-height: 1; font-weight: 300; }
 
