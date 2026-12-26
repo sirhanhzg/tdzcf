@@ -1004,6 +1004,11 @@ const DOC_IMG_IDS = {
   zycerturl:['dfZycerturlImg','dfZycerturlPlus'],
   signimgurl:['dfSignimgurlImg','dfSignimgurlPlus']
 };
+function formatDocTime(v){
+  if(!v) return '';
+  const m=String(v).trim().match(/^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}:\d{2})/);
+  return m?m[1]+' '+m[2]:String(v);
+}
 function docVal(r,k){
   const v=r[k];
   if(v===null||v===undefined) return '';
@@ -1078,8 +1083,8 @@ function openDoctorEdit(i){
   setDocImg('signimgurl', r?(r['签名']||''):'');
   document.getElementById('dfRegplace').value=r?(r['注册机构']||''):'';
   document.getElementById('dfMemo').value='';
-  document.getElementById('dfMdate').textContent=r?(r['建档时间']||''):'';
-  document.getElementById('dfModifydate').textContent=r?(r['修改时间']||''):'';
+  document.getElementById('dfMdate').textContent=formatDocTime(r?r['建档时间']:'');
+  document.getElementById('dfModifydate').textContent=formatDocTime(r?r['修改时间']:'');
   document.getElementById('dfMakerno').textContent=r?(r['建档人']||''):'';
   document.getElementById('dfModifierno').textContent=r?(r['修改人']||''):'';
   document.getElementById('docInfoRow').style.display=r?'flex':'none';

@@ -481,8 +481,8 @@
                 <view class="dp-field full"><text class="dp-label">备注</text><input class="rx-input" v-model="docForm.memo" /></view>
                 <block v-if="docForm.no">
                   <view class="dp-row">
-                    <view class="dp-field"><text class="dp-label">建档时间</text><text class="dp-val">{{ docForm.mdate }}</text></view>
-                    <view class="dp-field"><text class="dp-label">修改时间</text><text class="dp-val">{{ docForm.modifydate }}</text></view>
+                    <view class="dp-field"><text class="dp-label">建档时间</text><text class="dp-val">{{ formatDocTime(docForm.mdate) }}</text></view>
+                    <view class="dp-field"><text class="dp-label">修改时间</text><text class="dp-val">{{ formatDocTime(docForm.modifydate) }}</text></view>
                   </view>
                   <view class="dp-row">
                     <view class="dp-field"><text class="dp-label">建档人</text><text class="dp-val">{{ docForm.makerno }}</text></view>
@@ -905,6 +905,12 @@ export default {
         if (res.code === 200) this.doctorList = res.data || []
         else uni.showToast({ icon: 'none', title: res.msg || '获取医师失败' })
       }).catch((err) => { this.doctorsLoading = false; this.handleAuthError(err) })
+    },
+    /** 医师档案时间统一显示为 yyyy-mm-dd hh:mm:ss */
+    formatDocTime(v) {
+      if (!v) return ''
+      const m = String(v).trim().match(/^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}:\d{2})/)
+      return m ? m[1] + ' ' + m[2] : String(v)
     },
     openDoctorEdit(row) {
       if (row) {
