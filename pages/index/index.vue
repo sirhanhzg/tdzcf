@@ -501,7 +501,7 @@
               <view class="rxm-detail-grid">
                 <view class="rxm-detail-row" v-for="c in rxManageCols" :key="c">
                   <text class="rxm-detail-label">{{ c }}</text>
-                  <text class="rxm-detail-val">{{ rxmDetail[c] === null || rxmDetail[c] === undefined ? '' : rxmDetail[c] }}</text>
+                  <text class="rxm-detail-val">{{ rxmDetailVal(c) }}</text>
                 </view>
               </view>
             </scroll-view>
@@ -828,7 +828,18 @@ export default {
       }
       const v = txt(key)
       if (key === '药品类型' && v) return v.indexOf('处方') >= 0 ? v : v + '处方'
+      if (key === '药品信息' && v) {
+        return v.split(',').map((p) => p.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n') || '--'
+      }
       return v || '--'
+    },
+    rxmDetailVal(key) {
+      const v = this.rxmDetail ? this.rxmDetail[key] : ''
+      const s = v === null || v === undefined ? '' : String(v)
+      if (key === '药品信息' && s.trim()) {
+        return s.split(',').map((p) => p.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n')
+      }
+      return s
     },
     openRxmDetail(row) { this.rxmDetail = row },
     closeRxmDetail() { this.rxmDetail = null },

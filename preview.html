@@ -930,7 +930,13 @@ function rxmCell(r,k){
   }
   const v=t(k);
   if(k==='药品类型'&&v) return v.indexOf('处方')>=0?v:v+'处方';
+  if(k==='药品信息'&&v) return v.split(',').map(p=>p.replace(/\s+/g,' ').trim()).filter(Boolean).join('\n')||'--';
   return v||'--';
+}
+function rxmDetailVal(k){
+  const s=rxmVal(RXM_DETAIL,k);
+  if(k==='药品信息'&&s.trim()) return s.split(',').map(p=>p.replace(/\s+/g,' ').trim()).filter(Boolean).join('\n');
+  return s;
 }
 function renderRxmStatus(){
   document.getElementById('rxmStatusRow').innerHTML=RXM_STATUS_TABS.map(st=>
@@ -951,7 +957,7 @@ function renderRxManage(){
 function openRxmDetail(i){
   RXM_DETAIL=RXM_LIST[i]||null;
   document.getElementById('rxmDetailGrid').innerHTML=RXM_COLS.map(c=>
-    '<div class="rxm-detail-row"><span class="rxm-detail-label">'+c+'</span><span class="rxm-detail-val">'+escHtml(rxmVal(RXM_DETAIL,c))+'</span></div>').join('');
+    '<div class="rxm-detail-row"><span class="rxm-detail-label">'+c+'</span><span class="rxm-detail-val">'+escHtml(rxmDetailVal(c))+'</span></div>').join('');
   document.getElementById('rxmDetailMask').style.display='flex';
 }
 function closeRxmDetail(){ document.getElementById('rxmDetailMask').style.display='none'; }
