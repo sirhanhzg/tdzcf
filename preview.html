@@ -85,6 +85,7 @@
   .sidebar { width:200px; background:#f2ecdc; border-right:2px solid #ded4bb;
              position:sticky; top:64px; height:calc(100vh - 64px); display:flex; flex-direction:column; }
   .menu { padding:12px 0; flex:1; }
+  body.doctor-mode .doctor-hide, body.doctor-mode .hospital { display:none; }
   .menu-item { display:flex; align-items:center; height:48px; padding:0 22px;
                color:#7d7563; font-size:14px; cursor:pointer; }
   .menu-item:hover { background:#fff2e9; }
@@ -330,8 +331,8 @@
   <div class="header">
     <div class="hl">
       <div class="logo-mark">知</div>
-      <div class="logo-text"><b>知生堂</b></div>
-      <div class="hospital"><span id="hospName">全部机构</span></div>
+      <div class="logo-text"><b id="logoText">知生堂</b></div>
+      <div class="hospital" id="hospitalBox"><span id="hospName">全部机构</span></div>
       <span class="date-con" id="dateCon"></span>
     </div>
     <div class="hr">
@@ -348,12 +349,12 @@
   <div class="body">
     <div class="sidebar">
       <div class="menu">
-        <div class="menu-item active" onclick="goWorkbench(this)"><span class="ico">◈</span>工作台</div>
+        <div class="menu-item active doctor-hide" onclick="goWorkbench(this)"><span class="ico">◈</span>工作台</div>
 
-        <div class="menu-parent" onclick="toggleMenu(this)">
+        <div class="menu-parent doctor-hide" onclick="toggleMenu(this)">
           <span class="mp-l"><span class="mp-ico">⊞</span>电子处方</span><span class="mp-arrow">⌃</span>
         </div>
-        <div class="submenu">
+        <div class="submenu doctor-hide">
           <div class="sub-item" onclick="clickSub(this)">处方申请</div>
           <div class="sub-item" onclick="clickSub(this)">药师审核</div>
           <div class="sub-item" onclick="clickSub(this)">纸质处方</div>
@@ -362,18 +363,18 @@
           <div class="sub-item" onclick="clickSub(this)">审方管理</div>
         </div>
 
-        <div class="menu-parent" onclick="toggleMenu(this)">
+        <div class="menu-parent doctor-hide" onclick="toggleMenu(this)">
           <span class="mp-l"><span class="mp-ico">✚</span>复诊购药</span><span class="mp-arrow">⌃</span>
         </div>
-        <div class="submenu">
+        <div class="submenu doctor-hide">
           <div class="sub-item" onclick="clickSub(this)">购药申请</div>
           <div class="sub-item" onclick="clickSub(this)">购药记录</div>
         </div>
 
-        <div class="menu-parent" onclick="toggleMenu(this)">
+        <div class="menu-parent doctor-hide" onclick="toggleMenu(this)">
           <span class="mp-l"><span class="mp-ico">▤</span>本地管理</span><span class="mp-arrow">⌃</span>
         </div>
-        <div class="submenu">
+        <div class="submenu doctor-hide">
           <div class="sub-item" onclick="clickSub(this)">药品申请</div>
           <div class="sub-item" onclick="clickSub(this)">药品管理</div>
           <div class="sub-item" onclick="clickSub(this)">药方管理</div>
@@ -680,7 +681,23 @@ window.onload = async function(){
 };
 
 function showLogin(){ document.getElementById('loginView').style.display='flex'; document.getElementById('appView').style.display='none'; }
-function showApp(){ document.getElementById('loginView').style.display='none'; document.getElementById('appView').style.display='block'; }
+function showApp(){ document.getElementById('loginView').style.display='none'; document.getElementById('appView').style.display='block'; applyDoctorMode(); }
+/* 医师账号无 orgno：隐藏机构、改标题、只留审方管理/修改密码/退出登录 */
+let IS_DOCTOR = false;
+function isDoctorUser(u){
+  const org=String((u&&(u['机构系统码']||u['机构编号']))||'').trim();
+  return !org || Number(org)===0;
+}
+function applyDoctorMode(){
+  IS_DOCTOR = isDoctorUser(USER);
+  document.body.classList.toggle('doctor-mode', IS_DOCTOR);
+  document.getElementById('logoText').textContent = IS_DOCTOR ? '知生堂审方系统' : '知生堂';
+  const auditParent=[...document.querySelectorAll('.menu-parent')].find(e=>e.textContent.includes('审方管理'));
+  if(auditParent && auditParent.nextElementSibling){
+    auditParent.classList.toggle('open', IS_DOCTOR);
+    auditParent.nextElementSibling.classList.toggle('show', IS_DOCTOR);
+  }
+}
 function clearSession(){ TOKEN=''; USER=null; sessionStorage.removeItem('tdzcf_token'); sessionStorage.removeItem('tdzcf_user'); }
 
 async function api(path, body){
@@ -1304,7 +1321,7 @@ async function submitRx(){
 }
 function clickChangePwd(){ showView('home'); alert('修改密码模块构建中'); }
 function doLogout(){
-  clearSession(); DAYS=7; const sel=document.getElementById('daySel'); if(sel) sel.value='7';
+  clearSession(); applyDoctorMode(); DAYS=7; const sel=document.getElementById('daySel'); if(sel) sel.value='7';
   document.getElementById('endDate').value='';
   showLogin();
 }

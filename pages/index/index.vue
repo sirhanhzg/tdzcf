@@ -10,9 +10,9 @@
       <view class="header-left">
         <view class="logo-mark">知</view>
         <view class="logo-text">
-          <text class="t1">知生堂</text>
+          <text class="t1">{{ isDoctor ? '知生堂审方系统' : '知生堂' }}</text>
         </view>
-        <view class="hospital">{{ orgName }}</view>
+        <view class="hospital" v-if="!isDoctor">{{ orgName }}</view>
         <text class="date-con">{{ todayText }}</text>
       </view>
       <view class="header-right">
@@ -33,22 +33,22 @@
       <view class="sidebar">
         <scroll-view class="menu-scroll" scroll-y>
           <view class="menu">
-            <view class="menu-item" :class="{ active: activeKey === 'workbench' }" @click="goSection('workbench')">
+            <view v-if="!isDoctor" class="menu-item" :class="{ active: activeKey === 'workbench' }" @click="goSection('workbench')">
               <text class="mi-ico">◈</text><text class="mi-name">工作台</text>
             </view>
 
-            <view v-for="(g, gi) in menuGroups" :key="'g' + gi">
-              <view class="menu-parent" :class="{ open: openGroup === gi }" @click="toggleMenu(gi)">
-                <view class="mp-l"><text class="mp-ico">{{ g.icon }}</text><text>{{ g.name }}</text></view>
+            <view v-for="item in visibleMenuGroups" :key="'g' + item.gi">
+              <view class="menu-parent" :class="{ open: openGroup === item.gi }" @click="toggleMenu(item.gi)">
+                <view class="mp-l"><text class="mp-ico">{{ item.g.icon }}</text><text>{{ item.g.name }}</text></view>
                 <text class="mp-arrow">⌃</text>
               </view>
-              <view class="submenu" v-show="openGroup === gi">
+              <view class="submenu" v-show="openGroup === item.gi">
                 <view
                   class="sub-item"
-                  v-for="(child, ci) in g.children"
-                  :key="'s' + gi + '-' + ci"
-                  :class="{ active: activeSub === gi + '-' + ci }"
-                  @click="clickSub(gi, ci)">{{ child }}</view>
+                  v-for="(child, ci) in item.g.children"
+                  :key="'s' + item.gi + '-' + ci"
+                  :class="{ active: activeSub === item.gi + '-' + ci }"
+                  @click="clickSub(item.gi, ci)">{{ child }}</view>
               </view>
             </view>
 
@@ -585,6 +585,17 @@ export default {
       // 严格显示登录用户所在门店的全称（机构字段），不回退到公司名
       return (u && u['机构']) || ''
     },
+    /** 医师账号无机构系统码：隐藏机构、切换标题与精简菜单 */
+    isDoctor() {
+      const u = getUser() || {}
+      const org = String(u['机构系统码'] || u['机构编号'] || '').trim()
+      return !org || Number(org) === 0
+    },
+    visibleMenuGroups() {
+      return this.menuGroups
+        .map((g, gi) => ({ g, gi }))
+        .filter((item) => !this.isDoctor || item.g.name === '审方管理')
+    },
     expireNotice() {
       // 首页加载后由 expire 接口刷新；接口未返回时用登录数据里的文案兜底
       if (this.expireNoticeApi !== '') return this.expireNoticeApi
@@ -643,7 +654,7 @@ export default {
       this.nums = {}
       this.logged = true
       this.activeKey = 'workbench'
-      this.openGroup = -1
+      this.openGroup = this.isDoctor ? 3 : -1
       this.activeSub = ''
       this.currentView = 'home'
       getNums().then((res) => {
