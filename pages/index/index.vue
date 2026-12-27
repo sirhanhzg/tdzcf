@@ -436,7 +436,10 @@
                   <text class="rxm-td col-op col-op-multi">操作</text>
                 </view>
                 <view class="rxm-tr" v-for="(r, i) in rxManageList" :key="i">
-                  <text class="rxm-td" v-for="c in rxmColumns" :key="c.key" :class="'col-' + c.cls">{{ rxmCell(r, c.key) }}</text>
+                  <view class="rxm-td" v-for="c in rxmColumns" :key="c.key" :class="'col-' + c.cls" :title="rxmCell(r, c.key)">
+                    <text v-if="c.key === '在线问诊'" class="rxm-chat-icon" :class="{ off: !rxmHasChat(r) }" @click.stop="openRxmChatLog(r)"></text>
+                    <text v-else>{{ rxmCell(r, c.key) }}</text>
+                  </view>
                   <view class="rxm-td col-op col-op-multi">
                     <text class="rxm-op-link" @click="openRxChat(r, 'online')">在线问诊</text>
                     <text class="rxm-op-link" @click="rxmOpTip('视频问诊')">视频问诊</text>
@@ -735,7 +738,7 @@
                 <view class="chat-answer" @click="sendRxChatReply('是')">是</view>
                 <view class="chat-answer" @click="sendRxChatReply('否')">否</view>
               </block>
-              <text v-else class="chat-tip">{{ chatSts === 2 ? '问诊已完成，聊天记录已写入本条处方' : '等待患者回复…' }}</text>
+              <text v-else class="chat-tip">{{ chatSts === 2 ? '问诊已完成，聊天记录已写入本条处方' : (chatSts === 1 ? '等待患者回复…' : '暂无问诊记录') }}</text>
             </view>
           </view>
         </view>
@@ -802,6 +805,7 @@ export default {
         { key: '药师', label: '审方药师', cls: 'pharmacist' },
         { key: '药品类型', label: '药品类型', cls: 'drugtype' },
         { key: '药品信息', label: '药品信息', cls: 'drug' },
+        { key: '在线问诊', label: '在线问诊', cls: 'chat' },
         { key: '状态', label: '状态', cls: 'status' },
         { key: '开方日期', label: '开方时间', cls: 'date' }
       ],
@@ -1124,6 +1128,7 @@ export default {
         return [name, [sex, age].filter(Boolean).join('，')].filter(Boolean).join('\n')
       }
       const v = txt(key)
+      if (key === '在线问诊') return ''
       if (key === '药品类型' && v) return v.indexOf('处方') >= 0 ? v : v + '处方'
       if (key === '药品信息' && v) {
         return v.split(',').map((p) => p.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n') || '--'
@@ -1140,6 +1145,25 @@ export default {
     },
     openRxmDetail(row) { this.rxmDetail = row },
     rxmOpTip(name) { uni.showToast({ icon: 'none', title: name + '模块构建中' }) },
+    rxmHasChat(row) { return !!String((row && row['问诊内容']) || '').trim() },
+    openRxmChatLog(row) {
+      const no = String((row && row['编号']) || '')
+      if (!no) return
+      let msgs = []
+      try { msgs = JSON.parse(String(row['问诊内容'] || '[]')) } catch (e) {}
+      if (!Array.isArray(msgs)) msgs = []
+      this.chatNo = no
+      this.chatMessages = msgs
+      this.chatSts = msgs.length ? 2 : 0
+      getRxChat({ no }).then((res) => {
+        if (res.code === 200 && res.data && res.data.messages && res.data.messages.length) {
+          this.chatSts = Number(res.data.chatsts || 0)
+          this.chatMessages = res.data.messages
+        }
+      }).catch(() => {})
+      this.chatShow = true
+      if (this.chatSts === 1) this.startChatPoll()
+    },
     closeRxmDetail() { this.rxmDetail = null },
     loadRxManage() {
       this.rxManageLoading = true
@@ -1183,9 +1207,9 @@ export default {
     pollRxChat() {
       if (!this.chatNo) return
       getRxChat({ no: this.chatNo }).then((res) => {
-        if (res.code === 200 && res.data) {
+        if (res.code === 200 && res.data && res.data.messages && res.data.messages.length) {
           this.chatSts = Number(res.data.chatsts || 0)
-          this.chatMessages = res.data.messages || []
+          this.chatMessages = res.data.messages
           if (this.chatSts !== 1 && this.chatTimer) {
             clearInterval(this.chatTimer); this.chatTimer = null
           }
@@ -2477,6 +2501,11 @@ export default {
 .rxm-td.col-op { flex: none; width: 120rpx; color: #1677ff; text-align: center; }
 .rxm-td.col-op.col-op-multi { width: 170rpx; }
 .rxm-op-link { display: block; color: #1677ff; line-height: 1.65; cursor: pointer; }
+.rxm-td.col-chat { flex: none; width: 110rpx; text-align: center; }
+.rxm-chat-icon { display: inline-block; width: 34rpx; height: 26rpx; background: #1677ff; border-radius: 8rpx; position: relative; vertical-align: middle; cursor: pointer; }
+.rxm-chat-icon::after { content: ''; position: absolute; left: 8rpx; bottom: -8rpx; border-left: 8rpx solid transparent; border-right: 8rpx solid transparent; border-top: 10rpx solid #1677ff; }
+.rxm-chat-icon.off { background: #c8cdd4; }
+.rxm-chat-icon.off::after { border-top-color: #c8cdd4; }
 .chat-panel { width: 92%; max-width: 1100rpx; height: 80vh; background: #f2f5f9; border-radius: 16rpx; display: flex; flex-direction: column; padding: 24rpx 28rpx; box-sizing: border-box; }
 .chat-body { flex: 1; overflow-y: auto; padding: 12rpx 0; }
 .chat-msg { display: flex; align-items: flex-start; margin-bottom: 28rpx; }

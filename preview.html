@@ -214,6 +214,11 @@
   .rxm-td.col-op { flex:none; width:60px; color:#1677ff; text-align:center; cursor:pointer; }
   .rxm-td.col-op.col-op-multi { width:90px; }
   .rxm-op-link { display:block; color:#1677ff; line-height:1.65; cursor:pointer; }
+  .rxm-td.col-chat { flex:none; width:55px; text-align:center; }
+  .rxm-chat-icon { display:inline-block; width:17px; height:13px; background:#1677ff; border-radius:4px; position:relative; vertical-align:middle; cursor:pointer; }
+  .rxm-chat-icon::after { content:''; position:absolute; left:4px; bottom:-4px; border-left:4px solid transparent; border-right:4px solid transparent; border-top:5px solid #1677ff; }
+  .rxm-chat-icon.off { background:#c8cdd4; }
+  .rxm-chat-icon.off::after { border-top-color:#c8cdd4; }
   .chat-panel { width:92%; max-width:550px; height:80vh; background:#f2f5f9; border-radius:8px; display:flex; flex-direction:column; padding:14px 18px; box-sizing:border-box; }
   .chat-body { flex:1; overflow-y:auto; padding:6px 0; }
   .chat-msg { display:flex; align-items:flex-start; margin-bottom:16px; }
@@ -1299,7 +1304,7 @@ const RXM_LIST_COLS = [
   ['机构','来源门店','org'],['处方类型','处方类型','type'],['患者信息','患者信息','patient'],
   ['主诉','主诉','complaint'],['诊断','诊断','diag'],['医师','医生','doctor'],
   ['药师','审方药师','pharmacist'],['药品类型','药品类型','drugtype'],
-  ['药品信息','药品信息','drug'],['状态','状态','status'],['开方日期','开方时间','date']
+  ['药品信息','药品信息','drug'],['在线问诊','在线问诊','chat'],['状态','状态','status'],['开方日期','开方时间','date']
 ];
 let RXM_LIST = [], RXM_STATUS = '待医师审核', RXM_DETAIL = null, RXM_MODE = 'user';
 function rxmVal(r,k){ const v=r?r[k]:null; return v===null||v===undefined?'':String(v); }
@@ -1338,13 +1343,30 @@ function rxmOpHtml(i){
   return h+'<span class="rxm-op-link" onclick="openRxmDetail('+i+')">详情</span></span>';
 }
 function rxmOpTip(n){ alert(n+'模块构建中'); }
+function rxmHasChat(r){ return !!String((r&&r['问诊内容'])||'').trim(); }
+function openRxmChatLog(i){
+  const r=RXM_LIST[i]||{}; const no=String(r['编号']||''); if(!no) return;
+  let msgs=[]; try{ msgs=JSON.parse(String(r['问诊内容']||'[]')); }catch(e){}
+  if(!Array.isArray(msgs)) msgs=[];
+  CHAT_NO=no; CHAT_MSGS=msgs; CHAT_STS=msgs.length?2:0;
+  api('/rx/chat/get',{no}).then(res=>{
+    if(res.code===200&&res.data&&res.data.messages&&res.data.messages.length){
+      CHAT_STS=Number(res.data.chatsts||0); CHAT_MSGS=res.data.messages;
+      renderChat();
+      if(CHAT_STS===1) startChatPoll();
+    }
+  }).catch(()=>{});
+  document.getElementById('chatMask').style.display='flex'; renderChat();
+}
 function renderRxManage(){
   const box=document.getElementById('rxmTable');
   let h='<div class="rxm-tr rxm-th">'+RXM_LIST_COLS.map(c=>'<span class="rxm-td col-'+c[2]+'">'+c[1]+'</span>').join('')+
     '<span class="rxm-td col-op col-op-multi">操作</span></div>';
   RXM_LIST.forEach((r,i)=>{
-    h+='<div class="rxm-tr">'+RXM_LIST_COLS.map(c=>'<span class="rxm-td col-'+c[2]+'">'+escHtml(rxmCell(r,c[0]))+'</span>').join('')+
-       rxmOpHtml(i)+'</div>';
+    h+='<div class="rxm-tr">'+RXM_LIST_COLS.map(c=>{
+      if(c[0]==='在线问诊') return '<span class="rxm-td col-chat"><i class="rxm-chat-icon'+(rxmHasChat(r)?'':' off')+'" onclick="openRxmChatLog('+i+')"></i></span>';
+      return '<span class="rxm-td col-'+c[2]+'">'+escHtml(rxmCell(r,c[0]))+'</span>';
+    }).join('')+rxmOpHtml(i)+'</div>';
   });
   box.innerHTML=h;
   document.getElementById('rxmEmpty').style.display=(RXM_LIST.length?'none':'block');
@@ -1375,7 +1397,7 @@ function renderChat(){
   if(CHAT_STS===1 && !IS_DOCTOR){
     foot.innerHTML='<span class="chat-answer" onclick="sendRxChatReply(\'是\')">是</span><span class="chat-answer" onclick="sendRxChatReply(\'否\')">否</span>';
   } else {
-    foot.innerHTML='<span class="chat-tip">'+(CHAT_STS===2?'问诊已完成，聊天记录已写入本条处方':'等待患者回复…')+'</span>';
+    foot.innerHTML='<span class="chat-tip">'+(CHAT_STS===2?'问诊已完成，聊天记录已写入本条处方':(CHAT_STS===1?'等待患者回复…':'暂无问诊记录'))+'</span>';
   }
 }
 function startChatWatch(){
@@ -1398,8 +1420,8 @@ function startChatPoll(){
 function pollRxChat(){
   if(!CHAT_NO) return;
   api('/rx/chat/get',{no:CHAT_NO}).then(r=>{
-    if(r.code===200&&r.data){
-      CHAT_STS=Number(r.data.chatsts||0); CHAT_MSGS=r.data.messages||[]; renderChat();
+    if(r.code===200&&r.data&&r.data.messages&&r.data.messages.length){
+      CHAT_STS=Number(r.data.chatsts||0); CHAT_MSGS=r.data.messages; renderChat();
       if(CHAT_STS!==1&&CHAT_TIMER){ clearInterval(CHAT_TIMER); CHAT_TIMER=null; }
     }
   }).catch(()=>{});
