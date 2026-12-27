@@ -437,7 +437,7 @@
                 </view>
                 <view class="rxm-tr" v-for="(r, i) in rxManageList" :key="i">
                   <view class="rxm-td" v-for="c in rxmColumns" :key="c.key" :class="'col-' + c.cls" :title="rxmCell(r, c.key)">
-                    <text v-if="c.key === '在线问诊'" class="rxm-chat-icon" :class="{ off: !rxmHasChat(r) }" @click.stop="openRxmChatLog(r)"></text>
+                    <image v-if="c.key === '在线问诊'" class="rxm-chat-icon" :class="{ off: !rxmHasChat(r) }" src="/static/chat-icon.png" mode="aspectFit" @click.stop="openRxmChatLog(r)"></image>
                     <text v-else>{{ rxmCell(r, c.key) }}</text>
                   </view>
                   <view class="rxm-td col-op col-op-multi">
@@ -725,7 +725,7 @@
             <scroll-view class="chat-body" scroll-y :scroll-into-view="'chatMsg' + (chatMessages.length - 1)">
               <view class="chat-msg" v-for="(m, i) in chatMessages" :key="i" :id="'chatMsg' + i"
                 :class="m.role === 'patient' ? 'chat-right' : 'chat-left'">
-                <view class="chat-avatar">{{ m.role === 'patient' ? '患' : '医' }}</view>
+                <image class="chat-avatar" :src="m.role === 'patient' ? '/static/icon-patient.png' : '/static/icon-doctor.png'" mode="aspectFit"></image>
                 <view class="chat-bubble" :class="'chat-' + m.type">
                   <text v-if="m.type === 'text'">{{ m.text }}</text>
                   <text v-else-if="m.type === 'card'" class="chat-card-text">{{ m.text }}</text>
@@ -2502,17 +2502,14 @@ export default {
 .rxm-td.col-op.col-op-multi { width: 170rpx; }
 .rxm-op-link { display: block; color: #1677ff; line-height: 1.65; cursor: pointer; }
 .rxm-td.col-chat { flex: none; width: 110rpx; text-align: center; }
-.rxm-chat-icon { display: inline-block; width: 34rpx; height: 26rpx; background: #1677ff; border-radius: 8rpx; position: relative; vertical-align: middle; cursor: pointer; }
-.rxm-chat-icon::after { content: ''; position: absolute; left: 8rpx; bottom: -8rpx; border-left: 8rpx solid transparent; border-right: 8rpx solid transparent; border-top: 10rpx solid #1677ff; }
-.rxm-chat-icon.off { background: #c8cdd4; }
-.rxm-chat-icon.off::after { border-top-color: #c8cdd4; }
+.rxm-chat-icon { display: inline-block; width: 48rpx; height: 48rpx; vertical-align: middle; cursor: pointer; }
+.rxm-chat-icon.off { opacity: .45; filter: grayscale(1); }
 .chat-panel { width: 92%; max-width: 1100rpx; height: 80vh; background: #f2f5f9; border-radius: 16rpx; display: flex; flex-direction: column; padding: 24rpx 28rpx; box-sizing: border-box; }
 .chat-body { flex: 1; overflow-y: auto; padding: 12rpx 0; }
 .chat-msg { display: flex; align-items: flex-start; margin-bottom: 28rpx; }
 .chat-left { justify-content: flex-start; }
 .chat-right { justify-content: flex-end; }
-.chat-avatar { width: 68rpx; height: 68rpx; border-radius: 50%; background: #c7d6e6; color: #3c6e9c; font-size: 26rpx; line-height: 68rpx; text-align: center; flex-shrink: 0; }
-.chat-right .chat-avatar { background: #f0d9c8; color: #a6673c; }
+.chat-avatar { width: 68rpx; height: 68rpx; border-radius: 50%; flex-shrink: 0; }
 .chat-bubble { max-width: 76%; margin: 0 16rpx; padding: 20rpx 26rpx; background: #fff; border-radius: 14rpx; font-size: 28rpx; line-height: 1.55; color: #1f2329; word-break: break-all; white-space: pre-line; box-shadow: 0 2rpx 8rpx rgba(0,0,0,.04); }
 .chat-card-text { font-size: 28rpx; line-height: 1.6; }
 .chat-rx-img { width: 100%; max-width: 440rpx; }
