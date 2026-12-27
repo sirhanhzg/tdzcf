@@ -212,6 +212,8 @@
   .rxm-td.col-status { flex:0.8; min-width:55px; }
   .rxm-td.col-date { flex:1.1; min-width:85px; }
   .rxm-td.col-op { flex:none; width:60px; color:#1677ff; text-align:center; cursor:pointer; }
+  .rxm-td.col-op.col-op-multi { width:90px; }
+  .rxm-op-link { display:block; color:#1677ff; line-height:1.65; cursor:pointer; }
   .rxm-detail-grid { display:flex; flex-direction:column; gap:8px; }
   .rxm-detail-row { display:flex; align-items:flex-start; gap:8px; font-size:13px; }
   .rxm-detail-label { width:100px; flex-shrink:0; text-align:right; color:#7d7563; }
@@ -953,7 +955,7 @@ async function enterApp(nums){
   // 电子处方到期提醒：先用 login 文案兜底，再用 expire 接口刷新
   applyExpireNotice((USER && USER.expireNotice) || '');
   showApp();
-  if(IS_DOCTOR){ showView('rxManage'); loadRxManage(); return; }
+  if(IS_DOCTOR){ RXM_MODE='audit'; showView('rxManage'); loadRxManage(); return; }
   renderNums(nums||{});
   await loadRxOpts();
   await loadChart();
@@ -1048,7 +1050,11 @@ function clickSub(el){
   if(t==='处方申请'){ showView('rxApply'); }
   else if(t==='员工管理'){ showView('employeeManage'); loadEmployees(); }
   else if(t==='会员管理'){ showView('memberManage'); loadMembers(); }
-  else if(t==='处方管理'){ showView('rxManage'); loadRxManage(); }
+  else if(t==='处方管理'){
+    const parent=el.parentElement && el.parentElement.previousElementSibling;
+    RXM_MODE=(parent && parent.textContent.includes('审方管理'))?'audit':'user';
+    showView('rxManage'); loadRxManage();
+  }
   else if(t==='医师管理'){ showView('doctorManage'); loadDoctors(); }
   else {
     showView('home');
@@ -1274,7 +1280,7 @@ const RXM_LIST_COLS = [
   ['药师','审方药师','pharmacist'],['药品类型','药品类型','drugtype'],
   ['药品信息','药品信息','drug'],['状态','状态','status'],['开方日期','开方时间','date']
 ];
-let RXM_LIST = [], RXM_STATUS = '待医师审核', RXM_DETAIL = null;
+let RXM_LIST = [], RXM_STATUS = '待医师审核', RXM_DETAIL = null, RXM_MODE = 'user';
 function rxmVal(r,k){ const v=r?r[k]:null; return v===null||v===undefined?'':String(v); }
 function rxmCell(r,k){
   const t=x=>rxmVal(r,x).trim();
@@ -1298,12 +1304,24 @@ function renderRxmStatus(){
     '<span class="rx-dot'+(RXM_STATUS===st?' on':'')+'"></span>'+st+'</div>').join('');
 }
 function pickRxStatus(el,st){ RXM_STATUS=st; renderRxmStatus(); loadRxManage(); }
+function rxmOpHtml(i){
+  let h='<span class="rxm-td col-op'+(RXM_MODE==='audit'?' col-op-multi':'')+'">'+
+    '<span class="rxm-op-link" onclick="openRxmDetail('+i+')">详情</span>';
+  if(RXM_MODE==='audit'){
+    ['在线问诊','视频问诊','通过','驳回'].forEach(n=>{
+      h+='<span class="rxm-op-link" onclick="rxmOpTip(\''+n+'\')">'+n+'</span>';
+    });
+  }
+  return h+'</span>';
+}
+function rxmOpTip(n){ alert(n+'模块构建中'); }
 function renderRxManage(){
   const box=document.getElementById('rxmTable');
-  let h='<div class="rxm-tr rxm-th">'+RXM_LIST_COLS.map(c=>'<span class="rxm-td col-'+c[2]+'">'+c[1]+'</span>').join('')+'<span class="rxm-td col-op">操作</span></div>';
+  let h='<div class="rxm-tr rxm-th">'+RXM_LIST_COLS.map(c=>'<span class="rxm-td col-'+c[2]+'">'+c[1]+'</span>').join('')+
+    '<span class="rxm-td col-op'+(RXM_MODE==='audit'?' col-op-multi':'')+'">操作</span></div>';
   RXM_LIST.forEach((r,i)=>{
     h+='<div class="rxm-tr">'+RXM_LIST_COLS.map(c=>'<span class="rxm-td col-'+c[2]+'">'+escHtml(rxmCell(r,c[0]))+'</span>').join('')+
-       '<span class="rxm-td col-op" onclick="openRxmDetail('+i+')">详情</span></div>';
+       rxmOpHtml(i)+'</div>';
   });
   box.innerHTML=h;
   document.getElementById('rxmEmpty').style.display=(RXM_LIST.length?'none':'block');

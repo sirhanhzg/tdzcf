@@ -433,11 +433,17 @@
               <view class="rxm-list">
                 <view class="rxm-tr rxm-th">
                   <text class="rxm-td" v-for="c in rxmColumns" :key="c.key" :class="'col-' + c.cls">{{ c.label }}</text>
-                  <text class="rxm-td col-op">操作</text>
+                  <text class="rxm-td col-op" :class="{ 'col-op-multi': rxManageMode === 'audit' }">操作</text>
                 </view>
                 <view class="rxm-tr" v-for="(r, i) in rxManageList" :key="i">
                   <text class="rxm-td" v-for="c in rxmColumns" :key="c.key" :class="'col-' + c.cls">{{ rxmCell(r, c.key) }}</text>
-                  <view class="rxm-td col-op" @click="openRxmDetail(r)">详情</view>
+                  <view class="rxm-td col-op" :class="{ 'col-op-multi': rxManageMode === 'audit' }">
+                    <text class="rxm-op-link" @click="openRxmDetail(r)">详情</text>
+                    <text v-if="rxManageMode === 'audit'" class="rxm-op-link" @click="rxmOpTip('在线问诊')">在线问诊</text>
+                    <text v-if="rxManageMode === 'audit'" class="rxm-op-link" @click="rxmOpTip('视频问诊')">视频问诊</text>
+                    <text v-if="rxManageMode === 'audit'" class="rxm-op-link" @click="rxmOpTip('通过')">通过</text>
+                    <text v-if="rxManageMode === 'audit'" class="rxm-op-link" @click="rxmOpTip('驳回')">驳回</text>
+                  </view>
                 </view>
               </view>
             </scroll-view>
@@ -746,6 +752,7 @@ export default {
       currentView: 'home',
       // 审方管理·处方管理（b_rxv 全部列顺序，默认筛选待医师审核）
       rxManageKw: '',
+      rxManageMode: 'user',
       rxManageStatus: '待医师审核',
       rxStatusTabs: ['待医师审核', '待药师审核', '已审核', '已驳回', '全部'],
       rxManageList: [],
@@ -965,6 +972,7 @@ export default {
       this.activeKey = 'workbench'
       this.openGroup = this.firstMenuGroupIndex
       this.activeSub = '3-0'
+      this.rxManageMode = 'audit'
       this.currentView = 'rxManage'
       this.loadRxManage()
       return
@@ -1042,8 +1050,14 @@ export default {
         // 本地管理(组2) -> 会员管理
         this.currentView = 'memberManage'
         this.loadMembers()
-      } else if (child === '处方管理' || (gi === 3 && ci === 0)) {
-        // 普通用户：电子处方(组0)->处方管理，仅本 orgno；医师：审方管理(组3)->处方管理，b_rxv 全量
+      } else if (gi === 3 && ci === 0) {
+        // 医师：审方管理(组3)->处方管理，b_rxv 全量，操作列含在线问诊/视频问诊/通过/驳回/详情
+        this.rxManageMode = 'audit'
+        this.currentView = 'rxManage'
+        this.loadRxManage()
+      } else if (child === '处方管理') {
+        // 普通用户：电子处方(组0)->处方管理，仅本 orgno，操作列仅详情
+        this.rxManageMode = 'user'
         this.currentView = 'rxManage'
         this.loadRxManage()
       } else if (gi === 3 && (ci === 1 || child === '医师管理')) {
@@ -1091,6 +1105,7 @@ export default {
       return s
     },
     openRxmDetail(row) { this.rxmDetail = row },
+    rxmOpTip(name) { uni.showToast({ icon: 'none', title: name + '模块构建中' }) },
     closeRxmDetail() { this.rxmDetail = null },
     loadRxManage() {
       this.rxManageLoading = true
@@ -2353,6 +2368,8 @@ export default {
 .rxm-td.col-status { flex: 0.8; min-width: 110rpx; }
 .rxm-td.col-date { flex: 1.1; min-width: 170rpx; }
 .rxm-td.col-op { flex: none; width: 120rpx; color: #1677ff; text-align: center; }
+.rxm-td.col-op.col-op-multi { width: 170rpx; }
+.rxm-op-link { display: block; color: #1677ff; line-height: 1.65; cursor: pointer; }
 .rxm-detail-grid { display: flex; flex-direction: column; gap: 16rpx; }
 .rxm-detail-row { display: flex; align-items: flex-start; gap: 16rpx; font-size: 26rpx; }
 .rxm-detail-label { width: 200rpx; flex-shrink: 0; text-align: right; color: #7d7563; }
