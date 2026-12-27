@@ -2501,15 +2501,15 @@ export default {
 .rxm-td.col-op { flex: none; width: 120rpx; color: #1677ff; text-align: center; }
 .rxm-td.col-op.col-op-multi { width: 170rpx; }
 .rxm-op-link { display: block; color: #1677ff; line-height: 1.65; cursor: pointer; }
-.rxm-td.col-chat { flex: none; width: 110rpx; text-align: center; }
-.rxm-chat-icon { display: inline-block; width: 48rpx; height: 48rpx; vertical-align: middle; cursor: pointer; }
+.rxm-td.col-chat { flex: none; width: 144rpx; text-align: center; }
+.rxm-chat-icon { display: inline-block; width: 96rpx; height: 96rpx; vertical-align: middle; cursor: pointer; }
 .rxm-chat-icon.off { opacity: .45; filter: grayscale(1); }
 .chat-panel { width: 92%; max-width: 1100rpx; height: 80vh; background: #f2f5f9; border-radius: 16rpx; display: flex; flex-direction: column; padding: 24rpx 28rpx; box-sizing: border-box; }
 .chat-body { flex: 1; overflow-y: auto; padding: 12rpx 0; }
 .chat-msg { display: flex; align-items: flex-start; margin-bottom: 28rpx; }
 .chat-left { justify-content: flex-start; }
 .chat-right { justify-content: flex-end; }
-.chat-avatar { width: 68rpx; height: 68rpx; border-radius: 50%; flex-shrink: 0; }
+.chat-avatar { width: 80rpx; height: 80rpx; border-radius: 50%; flex-shrink: 0; }
 .chat-bubble { max-width: 76%; margin: 0 16rpx; padding: 20rpx 26rpx; background: #fff; border-radius: 14rpx; font-size: 28rpx; line-height: 1.55; color: #1f2329; word-break: break-all; white-space: pre-line; box-shadow: 0 2rpx 8rpx rgba(0,0,0,.04); }
 .chat-card-text { font-size: 28rpx; line-height: 1.6; }
 .chat-rx-img { width: 100%; max-width: 440rpx; }
