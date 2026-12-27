@@ -438,11 +438,11 @@
                 <view class="rxm-tr" v-for="(r, i) in rxManageList" :key="i">
                   <text class="rxm-td" v-for="c in rxmColumns" :key="c.key" :class="'col-' + c.cls">{{ rxmCell(r, c.key) }}</text>
                   <view class="rxm-td col-op" :class="{ 'col-op-multi': rxManageMode === 'audit' }">
-                    <text class="rxm-op-link" @click="openRxmDetail(r)">详情</text>
                     <text v-if="rxManageMode === 'audit'" class="rxm-op-link" @click="rxmOpTip('在线问诊')">在线问诊</text>
                     <text v-if="rxManageMode === 'audit'" class="rxm-op-link" @click="rxmOpTip('视频问诊')">视频问诊</text>
                     <text v-if="rxManageMode === 'audit'" class="rxm-op-link" @click="rxmOpTip('通过')">通过</text>
                     <text v-if="rxManageMode === 'audit'" class="rxm-op-link" @click="rxmOpTip('驳回')">驳回</text>
+                    <text class="rxm-op-link" @click="openRxmDetail(r)">详情</text>
                   </view>
                 </view>
               </view>

@@ -1305,14 +1305,13 @@ function renderRxmStatus(){
 }
 function pickRxStatus(el,st){ RXM_STATUS=st; renderRxmStatus(); loadRxManage(); }
 function rxmOpHtml(i){
-  let h='<span class="rxm-td col-op'+(RXM_MODE==='audit'?' col-op-multi':'')+'">'+
-    '<span class="rxm-op-link" onclick="openRxmDetail('+i+')">详情</span>';
+  let h='<span class="rxm-td col-op'+(RXM_MODE==='audit'?' col-op-multi':'')+'">';
   if(RXM_MODE==='audit'){
     ['在线问诊','视频问诊','通过','驳回'].forEach(n=>{
       h+='<span class="rxm-op-link" onclick="rxmOpTip(\''+n+'\')">'+n+'</span>';
     });
   }
-  return h+'</span>';
+  return h+'<span class="rxm-op-link" onclick="openRxmDetail('+i+')">详情</span></span>';
 }
 function rxmOpTip(n){ alert(n+'模块构建中'); }
 function renderRxManage(){
