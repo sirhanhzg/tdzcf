@@ -700,6 +700,7 @@
         <!-- 处方详情左侧抽屉（基本信息 + 处方笺） -->
         <view class="goods-mask rxm-drawer-mask" v-if="rxmDetail" @click="closeRxmDetail">
           <view class="rxm-drawer" @click.stop>
+            <canvas canvas-id="rxPaperCanvas" id="rxPaperCanvas" class="rxd-paper-canvas" width="750" height="1180"></canvas>
             <view class="gp-head">
               <text class="gp-title">处方详情</text>
               <text class="gp-close x-close" @click="closeRxmDetail">×</text>
@@ -763,7 +764,7 @@
 
 <script>
 import LoginView from '@/components/login-view.vue'
-import { getNums, getChart, getExpire, getRxGoods, getRxOpts, getCommonGoods, saveRx, getDict, getMember, getRxManage, getDoctors, saveDoctor, getEmployees, saveEmployee, getMembers, saveMember, startRxChat, getRxChat, replyRxChat, getRxPaperImage } from '@/common/api'
+import { getNums, getChart, getExpire, getRxGoods, getRxOpts, getCommonGoods, saveRx, getDict, getMember, getRxManage, getDoctors, saveDoctor, getEmployees, saveEmployee, getMembers, saveMember, startRxChat, getRxChat, replyRxChat } from '@/common/api'
 import { getUser, getToken, clearAuth } from '@/common/auth'
 import { BASE_URL } from '@/common/config'
 
@@ -1180,16 +1181,19 @@ export default {
       }
       return v || '--'
     },
-    /** 取处方笺图片（按编号向互联网医院公开接口获取，刷新时重新生成） */
+    /** 本地生成处方笺图片（知生堂互联网医院，数据取自本条处方） */
     loadRxmPaper() {
       if (!this.rxmDetail) return
-      const no = String(this.rxmDetail['编号'] || '')
-      if (!no) { this.rxmPaperImg = ''; this.rxmPaperLoading = false; return }
-      this.rxmPaperLoading = true
-      this.rxmPaperImg = ''
-      getRxPaperImage(no).then((url) => {
-        if (!this.rxmDetail || String(this.rxmDetail['编号']) !== no) return
-        this.rxmPaperImg = url
+      this.$nextTick(() => {
+        const c = document.querySelector('#rxPaperCanvas canvas') || document.querySelector('#rxPaperCanvas')
+        if (!c || typeof c.getContext !== 'function') { this.rxmPaperImg = ''; this.rxmPaperLoading = false; return }
+        try {
+          paintRxPaper(c, this.rxmDetail)
+          this.rxmPaperImg = c.toDataURL('image/png')
+        } catch (e) {
+          console.error('处方笺生成失败：', e)
+          this.rxmPaperImg = ''
+        }
         this.rxmPaperLoading = false
       })
     },
@@ -2160,6 +2164,134 @@ export default {
     }
   }
 }
+
+/** 本地绘制知生堂互联网医院处方笺（750×1180，数据取自本条处方） */
+function paintRxPaper(canvas, r) {
+  const W = 750, H = 1180
+  canvas.width = W
+  canvas.height = H
+  const ctx = canvas.getContext('2d')
+  const row = r || {}
+  const v = (k, def) => {
+    const x = row[k]
+    const s = x === null || x === undefined ? '' : String(x).trim()
+    return s || def || ''
+  }
+  const txt = (t, x, y, size, align, bold, color, serif) => {
+    ctx.save()
+    ctx.font = (bold ? 'bold ' : '') + (size || 20) + 'px ' + (serif ? '"SimSun","Songti SC",serif' : '"Microsoft YaHei","PingFang SC",sans-serif')
+    ctx.textAlign = align || 'left'
+    ctx.textBaseline = 'alphabetic'
+    ctx.fillStyle = color || '#111'
+    ctx.fillText(String(t == null ? '' : t), x, y)
+    ctx.restore()
+  }
+  const line = (x1, y1, x2, y2, color, width) => {
+    ctx.save(); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2)
+    ctx.strokeStyle = color || '#111'; ctx.lineWidth = width || 1; ctx.stroke(); ctx.restore()
+  }
+  const underline = (x1, y, x2) => line(x1, y, x2, y, '#222', 1.5)
+  const sex0 = v('性别')
+  const sex = sex0 === '1' ? '男' : sex0 === '2' ? '女' : sex0
+  let age = v('年龄')
+  if (age && age.indexOf('岁') < 0) age += '岁'
+  if (Number(v('月份')) > 0) age += ' | ' + v('月份') + '月'
+  const no = v('编号')
+  const date = v('开方日期') || v('医师通过日期') || ''
+  const L = 44, M = 388
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H)
+
+  // 左上角处方类别与条形码
+  txt('[普通处方]', 145, 42, 18, 'center', false, '#111', true)
+  const digits = (no + '0000000000000000000').slice(0, 19)
+  let bx = 48
+  for (let i = 0; i < digits.length && bx < 244; i++) {
+    const d = Number(digits[i]) || 0
+    const w = 2 + d % 3
+    ctx.fillStyle = '#000'; ctx.fillRect(bx, 52, w, 62)
+    bx += w + 2 + (d + 1) % 2
+  }
+  txt(no, 145, 136, 16, 'center', false, '#111')
+
+  // 医院名称
+  txt('知生堂互联网医院', 525, 68, 34, 'center', true, '#111', true)
+  txt('处 方 笺', 525, 114, 28, 'center', true, '#111', true)
+
+  // 基本信息
+  txt('编 号：', L, 192, 20, 'left', false, '#111', true); txt(no, 126, 192, 20, 'left', true, '#111'); underline(126, 199, 345)
+  txt('日 期：', M, 192, 20, 'left', false, '#111', true); txt(date, 470, 192, 20, 'left', true, '#111'); underline(470, 199, 706)
+  txt('姓 名：', L, 232, 20, 'left', false, '#111', true); txt(v('姓名'), 126, 232, 20, 'left', true, '#111'); underline(126, 239, 345)
+  txt('性 别：', M, 232, 20, 'left', false, '#111', true); txt(sex, 470, 232, 20, 'left', true, '#111'); underline(470, 239, 706)
+  txt('年 龄：', L, 272, 20, 'left', false, '#111', true); txt(age, 126, 272, 20, 'left', true, '#111'); underline(126, 279, 345)
+  txt('科 室：', M, 272, 20, 'left', false, '#111', true); txt('全科', 470, 272, 20, 'left', true, '#111'); underline(470, 279, 706)
+  txt('过敏史：', L, 312, 20, 'left', false, '#111', true); txt(v('过敏史', '无'), 126, 312, 20, 'left', true, '#111'); underline(126, 319, 706)
+  txt('诊 断：', L, 352, 20, 'left', false, '#111', true); txt(v('诊断'), 126, 352, 20, 'left', true, '#111'); underline(126, 359, 706)
+  line(44, 372, 706, 372, '#111', 2)
+
+  // Rp 与药品明细
+  txt('Rp:', 44, 422, 36, 'left', true, '#111', true)
+  const drugs = v('药品信息') ? v('药品信息').split(',').map((x) => x.replace(/\s+/g, ' ').trim()).filter(Boolean) : []
+  const drugTop = 468, step = 56
+  drugs.slice(0, 6).forEach((d, i) => {
+    const m = d.match(/^(.*?)\s+(\d+(?:\.\d+)?(?:盒|袋|板|瓶|支|片|粒|包|个|贴)?)$/)
+    txt(m ? m[1] : d, 60, drugTop + i * step, 23, 'left', false, '#111', true)
+    if (m) txt('×' + m[2], 640, drugTop + i * step, 23, 'right', false, '#111', true)
+  })
+  const lineY = Math.max(540, drugTop + Math.max(1, Math.min(6, drugs.length)) * step + 6)
+  line(44, lineY, 706, lineY, '#111', 2)
+  txt('以下空白，修改无效！', 375, lineY + 38, 20, 'center', false, '#555', true)
+
+  // 斜向水印
+  ctx.save()
+  ctx.translate(375, 700)
+  ctx.rotate(-28 * Math.PI / 180)
+  txt('仅限知生堂互联网医院使用', 0, -30, 28, 'center', false, 'rgba(130,130,130,0.11)', true)
+  txt('知生堂互联网医院', 0, 40, 24, 'center', false, 'rgba(130,130,130,0.10)', true)
+  ctx.restore()
+
+  // 红色公章
+  const cx = 605, cy = 855, rad = 68
+  ctx.save()
+  ctx.strokeStyle = '#e1251b'; ctx.lineWidth = 3
+  ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.stroke()
+  const chars = '知生堂互联网医院'
+  for (let i = 0; i < chars.length; i++) {
+    const a = Math.PI * 1.11 + (i / (chars.length - 1)) * (Math.PI * 0.78)
+    ctx.save()
+    ctx.translate(cx + Math.cos(a) * 54, cy + Math.sin(a) * 54)
+    ctx.rotate(a - Math.PI * 1.5)
+    txt(chars[i], 0, 0, 13, 'center', true, '#e1251b', true)
+    ctx.restore()
+  }
+  ctx.beginPath()
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / 5
+    const rr = i % 2 === 0 ? 32 : 13
+    const x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y)
+  }
+  ctx.closePath(); ctx.fillStyle = '#e1251b'; ctx.fill()
+  ctx.restore()
+
+  // 医师/药师签名与调配
+  line(44, 950, 706, 950, '#111', 2)
+  const sign = (t, x, y) => {
+    if (!t) return
+    ctx.save()
+    ctx.font = 'italic 26px "STKaiti","KaiTi","Kaiti SC",cursive'
+    ctx.fillStyle = '#141414'
+    ctx.fillText(t, x, y)
+    ctx.restore()
+  }
+  txt('医生：', 44, 992, 21, 'left', false, '#111', true); txt(v('医师'), 112, 992, 21, 'left', false, '#111', true); sign(v('医师'), 172, 998)
+  txt('审核药师：', 390, 992, 21, 'left', false, '#111', true); txt(v('药师'), 496, 992, 21, 'left', false, '#111', true); sign(v('药师'), 556, 998)
+  txt('调配：', 44, 1034, 21, 'left', false, '#111', true); txt(v('调配'), 112, 1034, 21, 'left', false, '#111', true)
+  txt('核对/发药：', 390, 1034, 21, 'left', false, '#111', true); txt(v('药师'), 510, 1034, 21, 'left', false, '#111', true); sign(v('药师'), 568, 1040)
+  txt('金额：', 44, 1074, 21, 'left', false, '#111', true); txt(v('总金额'), 112, 1074, 21, 'left', false, '#111', true)
+  txt('注:1.该处方笺3天内有效，若病情变化及时就诊；如超过7天用量为慢性病需要/请遵医嘱。', 44, 1112, 13, 'left', false, '#222', true)
+  txt('2.仅限知生堂互联网医院使用。', 44, 1134, 13, 'left', false, '#222', true)
+  txt('3.如有剩余药量请勿擅自使用，继续用药前须先咨询医生。', 44, 1156, 13, 'left', false, '#222', true)
+}
 </script>
 
 <style lang="scss" scoped>
@@ -2580,6 +2712,7 @@ export default {
 .rxd-cell { flex: 1; min-width: 0; display: flex; align-items: flex-start; font-size: 24rpx; line-height: 1.75; }
 .rxd-label { flex: none; width: 152rpx; text-align: right; color: #909399; margin-right: 12rpx; }
 .rxd-val { flex: 1; color: #1f2329; font-weight: 600; word-break: break-all; }
+.rxd-paper-canvas { position: absolute; left: -99999px; top: 0; width: 750px; height: 1180px; pointer-events: none; }
 .rxd-paper { text-align: center; }
 .rxd-paper-img { width: 90%; }
 .rxd-paper-tip { font-size: 26rpx; color: #909399; line-height: 120rpx; }

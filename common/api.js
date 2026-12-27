@@ -115,23 +115,6 @@ export function replyRxChat(data) {
   return request('/tdzcf/rx/chat/reply', 'POST', data)
 }
 
-/** 处方笺图片：按处方编号向互联网医院公开接口取最新图片地址 */
-export function getRxPaperImage(no) {
-  return new Promise((resolve) => {
-    uni.request({
-      url: 'https://api.wprbyl.com/mall/public/prescription/paper/file',
-      method: 'POST',
-      data: { prescriptionId: String(no || '') },
-      header: { 'Content-Type': 'application/json' },
-      success: (res) => {
-        const img = res.data && res.data.body && res.data.body.image
-        resolve(img ? (img.indexOf('//') === 0 ? 'https:' + img : img) : '')
-      },
-      fail: () => resolve('')
-    })
-  })
-}
-
 /* ==================== 本地管理·会员管理 ==================== */
 
 /** 会员列表：b_memberv，按本机构过滤 */
