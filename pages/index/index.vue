@@ -390,6 +390,32 @@
           </view>
         </view>
 
+        <!-- 视图：本地管理·会员管理（b_memberv，仅本机构） -->
+        <view class="doctor-manage" v-else-if="currentView === 'memberManage'">
+          <view class="rx-card">
+            <view class="dm-toolbar">
+              <view class="dm-search-wrap">
+                <input class="rx-input dm-search" v-model="memberKw" placeholder="姓名/手机号/查询条件" @confirm="loadMembers" />
+                <text v-if="memberKw" class="dm-search-clear" @click="clearMemberKw">×</text>
+              </view>
+              <view class="dm-btn" @click="loadMembers">查询</view>
+            </view>
+            <scroll-view class="dm-table-wrap" scroll-x>
+              <view class="dm-table">
+                <view class="dm-tr dm-th">
+                  <text class="dm-td" v-for="c in memberCols" :key="c.key">{{ c.label }}</text>
+                  <text class="dm-td dm-op">操作</text>
+                </view>
+                <view class="dm-tr" v-for="(r, i) in memberList" :key="i" @dblclick="openMemberEdit(r)">
+                  <text class="dm-td" v-for="c in memberCols" :key="c.key" :title="memberCell(r, c.key)">{{ memberCell(r, c.key) }}</text>
+                  <text class="dm-td dm-op" @click.stop="openMemberEdit(r)" @dblclick.stop>编辑</text>
+                </view>
+              </view>
+            </scroll-view>
+            <view v-if="!memberLoading && memberList.length === 0" class="rx-empty">暂无会员档案</view>
+          </view>
+        </view>
+
         <!-- 视图4：审方管理·处方管理（b_rxv，默认筛选待医师审核） -->
         <view class="doctor-manage" v-else-if="currentView === 'rxManage'">
           <view class="rx-card">
@@ -591,6 +617,41 @@
           </view>
         </view>
 
+        <!-- 会员编辑弹层（仅修改） -->
+        <view class="goods-mask" v-if="memberPanel" @click="closeMemberEdit">
+          <view class="goods-panel doctor-panel" @click.stop>
+            <view class="gp-head">
+              <text class="gp-title">编辑会员</text>
+              <text class="gp-close x-close" @click="closeMemberEdit">×</text>
+            </view>
+            <scroll-view class="dp-body" scroll-y>
+              <view class="dp-grid">
+                <view class="dp-row">
+                  <view class="dp-field"><text class="dp-label">姓名</text><input class="rx-input" :focus="memberNameFocus" v-model="memberForm.name" /></view>
+                  <view class="dp-field"><text class="dp-label">性别</text>
+                    <view class="rx-row inline">
+                      <view class="rx-radio sm dot" :class="{ on: Number(memberForm.sex) === 1 }" @click="memberForm.sex = 1"><text class="rx-dot" :class="{ on: Number(memberForm.sex) === 1 }"></text>男</view>
+                      <view class="rx-radio sm dot" :class="{ on: Number(memberForm.sex) === 2 }" @click="memberForm.sex = 2"><text class="rx-dot" :class="{ on: Number(memberForm.sex) === 2 }"></text>女</view>
+                    </view>
+                  </view>
+                </view>
+                <view class="dp-row">
+                  <view class="dp-field"><text class="dp-label">年龄</text><input class="rx-input" v-model="memberForm.age" /></view>
+                  <view class="dp-field"><text class="dp-label">证件号</text><input class="rx-input" v-model="memberForm.idno" /></view>
+                </view>
+                <view class="dp-row">
+                  <view class="dp-field"><text class="dp-label">手机号</text><input class="rx-input" v-model="memberForm.ph" /></view>
+                  <view class="dp-field"><text class="dp-label">地址</text><input class="rx-input" v-model="memberForm.addr" /></view>
+                </view>
+              </view>
+            </scroll-view>
+            <view class="dict-foot">
+              <view class="dict-cancel" @click="closeMemberEdit">取消</view>
+              <view class="dict-ok" @click="submitMember">保存</view>
+            </view>
+          </view>
+        </view>
+
         <!-- 员工手写签名弹层 -->
         <view class="goods-mask" id="empSignPad" v-if="empSignPad" @click="closeEmpSignPad">
           <view class="goods-panel doctor-panel" @click.stop>
@@ -654,7 +715,7 @@
 
 <script>
 import LoginView from '@/components/login-view.vue'
-import { getNums, getChart, getExpire, getRxGoods, getRxOpts, getCommonGoods, saveRx, getDict, getMember, getRxManage, getDoctors, saveDoctor, getEmployees, saveEmployee } from '@/common/api'
+import { getNums, getChart, getExpire, getRxGoods, getRxOpts, getCommonGoods, saveRx, getDict, getMember, getRxManage, getDoctors, saveDoctor, getEmployees, saveEmployee, getMembers, saveMember } from '@/common/api'
 import { getUser, getToken, clearAuth } from '@/common/auth'
 import { BASE_URL } from '@/common/config'
 
@@ -724,6 +785,17 @@ export default {
       signLast: null,
       signRect: null,
       signMouseBound: false,
+      // 本地管理·会员管理（b_memberv / save_b_member，仅本机构、仅修改）
+      memberKw: '',
+      memberList: [],
+      memberLoading: false,
+      memberPanel: false,
+      memberNameFocus: false,
+      memberForm: { no: '', name: '', sex: 1, age: '', idno: '', ph: '', addr: '' },
+      memberCols: [
+        { key: '姓名', label: '姓名' }, { key: '性别', label: '性别' }, { key: '年龄', label: '年龄' },
+        { key: '身份证号', label: '证件号' }, { key: '手机', label: '手机号' }, { key: '地址', label: '地址' }
+      ],
       // 本地管理·员工管理（b_userv / b_user / save_b_user，仅本机构、仅修改）
       empKw: '',
       empList: [],
@@ -966,6 +1038,10 @@ export default {
         // 本地管理(组2) -> 员工管理
         this.currentView = 'employeeManage'
         this.loadEmployees()
+      } else if (gi === 2 && ci === 6) {
+        // 本地管理(组2) -> 会员管理
+        this.currentView = 'memberManage'
+        this.loadMembers()
       } else if (child === '处方管理' || (gi === 3 && ci === 0)) {
         // 普通用户：电子处方(组0)->处方管理，仅本 orgno；医师：审方管理(组3)->处方管理，b_rxv 全量
         this.currentView = 'rxManage'
@@ -1197,6 +1273,73 @@ export default {
           this.closeEmpEdit()
           uni.showToast({ icon: 'none', title: '保存成功' })
           this.loadEmployees()
+        } else uni.showToast({ icon: 'none', title: res.msg || '保存失败' })
+      }).catch((err) => {
+        if (err && err.code === 401) this.toLogin()
+        else uni.showToast({ icon: 'none', title: (err && err.msg) || '保存失败' })
+      })
+    },
+    /* ====== 本地管理·会员管理（b_memberv / save_b_member） ====== */
+    memberAge(row) {
+      const v = row && row['出生日期']
+      if (!v) return '--'
+      const m = String(v).match(/^(\d{4})/)
+      if (!m) return '--'
+      const year = Number(m[1])
+      const now = new Date().getFullYear()
+      if (year <= 1900 || year > now) return '--'
+      return String(now - year)
+    },
+    memberCell(row, key) {
+      if (key === '年龄') return this.memberAge(row)
+      const v = row[key]
+      return v === null || v === undefined || String(v).trim() === '' ? '--' : String(v).trim()
+    },
+    clearMemberKw() { this.memberKw = ''; this.loadMembers() },
+    loadMembers() {
+      this.memberLoading = true
+      getMembers({ kw: this.memberKw }).then((res) => {
+        this.memberLoading = false
+        if (res.code === 200) this.memberList = res.data || []
+        else uni.showToast({ icon: 'none', title: res.msg || '获取会员失败' })
+      }).catch((err) => {
+        this.memberLoading = false
+        if (err && err.code === 401) this.toLogin()
+        else uni.showToast({ icon: 'none', title: (err && err.msg) || '获取会员失败' })
+      })
+    },
+    openMemberEdit(row) {
+      const age = this.memberAge(row)
+      this.memberForm = {
+        no: row['系统码'] || '',
+        name: row['姓名'] || '',
+        sex: row['性别'] === '男' ? 1 : row['性别'] === '女' ? 2 : 0,
+        age: age === '--' ? '' : age,
+        idno: row['身份证号'] || '',
+        ph: row['手机'] || '',
+        addr: row['地址'] || ''
+      }
+      this.memberNameFocus = false
+      this.memberPanel = true
+      this.$nextTick(() => { this.memberNameFocus = true })
+    },
+    closeMemberEdit() { this.memberPanel = false; this.memberNameFocus = false },
+    submitMember() {
+      const f = this.memberForm
+      if (!String(f.name || '').trim()) { uni.showToast({ icon: 'none', title: '请填写姓名' }); return }
+      if (!String(f.ph || '').trim()) { uni.showToast({ icon: 'none', title: '请填写手机号' }); return }
+      let birth = '1900-01-01'
+      if (String(f.age || '').trim() && /^\d{1,3}$/.test(String(f.age).trim())) {
+        const age = Number(String(f.age).trim())
+        if (age > 0 && age < 120) birth = (new Date().getFullYear() - age) + '-01-01'
+      }
+      saveMember({
+        no: f.no, name: f.name, sex: f.sex, birth, idno: f.idno, ph: f.ph, addr: f.addr
+      }).then((res) => {
+        if (res.code === 200) {
+          this.closeMemberEdit()
+          uni.showToast({ icon: 'none', title: '保存成功' })
+          this.loadMembers()
         } else uni.showToast({ icon: 'none', title: res.msg || '保存失败' })
       }).catch((err) => {
         if (err && err.code === 401) this.toLogin()

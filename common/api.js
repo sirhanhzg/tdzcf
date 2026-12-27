@@ -95,6 +95,20 @@ export function saveEmployee(data) {
   return request('/tdzcf/employee/save', 'POST', data)
 }
 
+/* ==================== 本地管理·会员管理 ==================== */
+
+/** 会员列表：b_memberv，按本机构过滤 */
+export function getMembers(params) {
+  if (USE_MOCK) return Promise.resolve({ code: 200, msg: '成功', data: [] })
+  return request('/tdzcf/member/list', 'POST', params || {})
+}
+
+/** 会员保存：仅修改，调用 save_b_member */
+export function saveMember(data) {
+  if (USE_MOCK) return Promise.resolve({ code: 200, msg: '成功', data: {} })
+  return request('/tdzcf/member/save', 'POST', data)
+}
+
 /* ==================== 审方管理·处方管理 ==================== */
 
 /** 处方管理列表：b_rxv，可按中文状态 status / 关键词 kw 过滤 */

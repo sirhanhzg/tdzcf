@@ -576,6 +576,23 @@
         </div>
       </div>
 
+      <!-- 视图：本地管理·会员管理（b_memberv，仅本机构） -->
+      <div class="doctor-manage" id="memberManageView" style="display:none">
+        <div class="rx-card">
+          <div class="dm-toolbar">
+            <div class="dm-search-wrap">
+              <input class="rx-input dm-search" id="memberKw" placeholder="姓名/手机号/查询条件" oninput="syncSearchClear('memberKw','memberKwClear')" onkeydown="if(event.key==='Enter')loadMembers()">
+              <span class="dm-search-clear" id="memberKwClear" onclick="clearMemberKw()" style="display:none">×</span>
+            </div>
+            <div class="dm-btn" onclick="loadMembers()">查询</div>
+          </div>
+          <div class="dm-table-wrap">
+            <div class="dm-table" id="memberTable"></div>
+          </div>
+          <div class="rx-empty" id="memberEmpty" style="display:none">暂无会员档案</div>
+        </div>
+      </div>
+
       <!-- 视图4：审方管理·处方管理（b_rxv，默认筛选待医师审核） -->
       <div class="doctor-manage" id="rxManageView" style="display:none">
         <div class="rx-card">
@@ -738,6 +755,35 @@
             </div>
           </div>
           <div class="dict-foot"><span class="dict-cancel" onclick="closeEmpEdit()">取消</span><span class="dict-ok" onclick="submitEmp()">保存</span></div>
+        </div>
+      </div>
+
+      <!-- 会员编辑弹层（仅修改） -->
+      <div class="goods-mask" id="memberPanelMask" style="display:none" onclick="closeMemberEdit()">
+        <div class="goods-panel doctor-panel" onclick="event.stopPropagation()">
+          <div class="gp-head"><span class="gp-title">编辑会员</span><span class="gp-close x-close" onclick="closeMemberEdit()">×</span></div>
+          <div class="dp-body">
+            <div class="dp-grid">
+              <div class="dp-row">
+                <div class="dp-field"><span class="dp-label">姓名</span><input class="rx-input" id="mfName"></div>
+                <div class="dp-field"><span class="dp-label">性别</span>
+                  <div class="rx-row inline">
+                    <span class="rx-radio sm dot" id="mfSex1" onclick="setMemberSex(1)"><i class="rx-dot"></i>男</span>
+                    <span class="rx-radio sm dot" id="mfSex2" onclick="setMemberSex(2)"><i class="rx-dot"></i>女</span>
+                  </div>
+                </div>
+              </div>
+              <div class="dp-row">
+                <div class="dp-field"><span class="dp-label">年龄</span><input class="rx-input" id="mfAge"></div>
+                <div class="dp-field"><span class="dp-label">证件号</span><input class="rx-input" id="mfIdno"></div>
+              </div>
+              <div class="dp-row">
+                <div class="dp-field"><span class="dp-label">手机号</span><input class="rx-input" id="mfPh"></div>
+                <div class="dp-field"><span class="dp-label">地址</span><input class="rx-input" id="mfAddr"></div>
+              </div>
+            </div>
+          </div>
+          <div class="dict-foot"><span class="dict-cancel" onclick="closeMemberEdit()">取消</span><span class="dict-ok" onclick="submitMember()">保存</span></div>
         </div>
       </div>
 
@@ -991,6 +1037,7 @@ function showView(v){
   document.getElementById('doctorManageView').style.display = (v==='doctorManage')?'block':'none';
   document.getElementById('rxManageView').style.display = (v==='rxManage')?'block':'none';
   document.getElementById('employeeManageView').style.display = (v==='employeeManage')?'block':'none';
+  document.getElementById('memberManageView').style.display = (v==='memberManage')?'block':'none';
 }
 /* 子菜单点击：高亮 + 视图切换 */
 function clickSub(el){
@@ -1000,6 +1047,7 @@ function clickSub(el){
   const t=el.textContent.trim();
   if(t==='处方申请'){ showView('rxApply'); }
   else if(t==='员工管理'){ showView('employeeManage'); loadEmployees(); }
+  else if(t==='会员管理'){ showView('memberManage'); loadMembers(); }
   else if(t==='处方管理'){ showView('rxManage'); loadRxManage(); }
   else if(t==='医师管理'){ showView('doctorManage'); loadDoctors(); }
   else {
@@ -1082,6 +1130,78 @@ async function submitEmp(){
     else alert(r.msg||'保存失败');
   }catch(e){ alert('保存失败：'+(e.message||e)); }
 }
+/* ====== 本地管理·会员管理（b_memberv，仅本机构、仅修改） ====== */
+const MEMBER_COLS = [
+  ['姓名','姓名'],['性别','性别'],['年龄','年龄'],['身份证号','证件号'],['手机','手机号'],['地址','地址']
+];
+let MEMBER_LIST = [], MEMBER_NO = '', MEMBER_SEX = 0;
+function memberAge(r){
+  const v=r&&r['出生日期']; if(!v) return '--';
+  const m=String(v).match(/^(\d{4})/); if(!m) return '--';
+  const y=Number(m[1]), now=new Date().getFullYear();
+  return (y<=1900||y>now)?'--':String(now-y);
+}
+function memberVal(r,k){
+  if(k==='年龄') return memberAge(r);
+  const v=r[k];
+  return (v===null||v===undefined||String(v).trim()==='')?'--':String(v).trim();
+}
+function renderMembers(){
+  let h='<div class="dm-tr dm-th">'+MEMBER_COLS.map(c=>'<span class="dm-td">'+c[1]+'</span>').join('')+'<span class="dm-td dm-op">操作</span></div>';
+  MEMBER_LIST.forEach((r,i)=>{
+    h+='<div class="dm-tr" ondblclick="openMemberEdit('+i+')">'+MEMBER_COLS.map(c=>'<span class="dm-td" title="'+escHtml(memberVal(r,c[0]))+'">'+escHtml(memberVal(r,c[0]))+'</span>').join('')+
+      '<span class="dm-td dm-op" onclick="event.stopPropagation();openMemberEdit('+i+')" ondblclick="event.stopPropagation()">编辑</span></div>';
+  });
+  document.getElementById('memberTable').innerHTML=h;
+  document.getElementById('memberEmpty').style.display=(MEMBER_LIST.length?'none':'block');
+}
+function clearMemberKw(){ document.getElementById('memberKw').value=''; syncSearchClear('memberKw','memberKwClear'); loadMembers(); }
+async function loadMembers(){
+  syncSearchClear('memberKw','memberKwClear');
+  const kw=document.getElementById('memberKw').value.trim();
+  try{
+    const r=await api('/member/list',{kw});
+    if(r.code===200){ MEMBER_LIST=r.data||[]; renderMembers(); }
+    else alert(r.msg||'获取会员失败');
+  }catch(e){ MEMBER_LIST=[]; renderMembers(); }
+}
+function setMemberSex(v){
+  MEMBER_SEX=v;
+  setDocRadio(['mfSex1','mfSex2'], v===1?0:v===2?1:-1);
+}
+function openMemberEdit(i){
+  const r=MEMBER_LIST[i]; if(!r) return;
+  const age=memberAge(r);
+  MEMBER_NO=r['系统码']||'';
+  setMemberSex(r['性别']==='男'?1:r['性别']==='女'?2:0);
+  document.getElementById('mfName').value=r['姓名']||'';
+  document.getElementById('mfAge').value=age==='--'?'':age;
+  document.getElementById('mfIdno').value=r['身份证号']||'';
+  document.getElementById('mfPh').value=r['手机']||'';
+  document.getElementById('mfAddr').value=r['地址']||'';
+  document.getElementById('memberPanelMask').style.display='flex';
+}
+function closeMemberEdit(){ document.getElementById('memberPanelMask').style.display='none'; }
+async function submitMember(){
+  const name=document.getElementById('mfName').value.trim();
+  const ph=document.getElementById('mfPh').value.trim();
+  if(!name){ alert('请填写姓名'); return; }
+  if(!ph){ alert('请填写手机号'); return; }
+  const ageStr=document.getElementById('mfAge').value.trim();
+  let birth='1900-01-01';
+  if(ageStr&&/^\d{1,3}$/.test(ageStr)){
+    const age=Number(ageStr);
+    if(age>0&&age<120) birth=(new Date().getFullYear()-age)+'-01-01';
+  }
+  const payload={ no:MEMBER_NO, name, sex:MEMBER_SEX, birth,
+    idno:document.getElementById('mfIdno').value.trim(), ph, addr:document.getElementById('mfAddr').value.trim() };
+  try{
+    const r=await api('/member/save',payload);
+    if(r.code===200){ closeMemberEdit(); alert('保存成功'); loadMembers(); }
+    else alert(r.msg||'保存失败');
+  }catch(e){ alert('保存失败：'+(e.message||e)); }
+}
+
 /* 员工手写签名（电脑 H5：类选择器定位 + 全局鼠标） */
 let EMP_SIGN_DRAWING=false, EMP_SIGN_HAS=false, EMP_SIGN_CTX=null, EMP_SIGN_LAST=null, EMP_SIGN_BOUND=false, EMP_SIGN_RECT=null;
 function findEmpSignCanvas(){ return document.querySelector('#empSignPad canvas.sign-canvas') || document.querySelector('#empSignPad canvas'); }
