@@ -95,6 +95,26 @@ export function saveEmployee(data) {
   return request('/tdzcf/employee/save', 'POST', data)
 }
 
+/* ==================== 在线问诊（双端聊天记录写入 b_rx.chatlog） ==================== */
+
+/** 审方管发起在线问诊 */
+export function startRxChat(data) {
+  if (USE_MOCK) return Promise.resolve({ code: 200, msg: '成功', data: {} })
+  return request('/tdzcf/rx/chat/start', 'POST', data)
+}
+
+/** 双端轮询问诊会话（不传 no 时查进行中会话） */
+export function getRxChat(data) {
+  if (USE_MOCK) return Promise.resolve({ code: 200, msg: '成功', data: {} })
+  return request('/tdzcf/rx/chat/get', 'POST', data || {})
+}
+
+/** 患者端回复是/否 */
+export function replyRxChat(data) {
+  if (USE_MOCK) return Promise.resolve({ code: 200, msg: '成功', data: {} })
+  return request('/tdzcf/rx/chat/reply', 'POST', data)
+}
+
 /* ==================== 本地管理·会员管理 ==================== */
 
 /** 会员列表：b_memberv，按本机构过滤 */

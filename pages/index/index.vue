@@ -433,13 +433,13 @@
               <view class="rxm-list">
                 <view class="rxm-tr rxm-th">
                   <text class="rxm-td" v-for="c in rxmColumns" :key="c.key" :class="'col-' + c.cls">{{ c.label }}</text>
-                  <text class="rxm-td col-op" :class="{ 'col-op-multi': rxManageMode === 'audit' }">操作</text>
+                  <text class="rxm-td col-op col-op-multi">操作</text>
                 </view>
                 <view class="rxm-tr" v-for="(r, i) in rxManageList" :key="i">
                   <text class="rxm-td" v-for="c in rxmColumns" :key="c.key" :class="'col-' + c.cls">{{ rxmCell(r, c.key) }}</text>
-                  <view class="rxm-td col-op" :class="{ 'col-op-multi': rxManageMode === 'audit' }">
-                    <text v-if="rxManageMode === 'audit'" class="rxm-op-link" @click="rxmOpTip('在线问诊')">在线问诊</text>
-                    <text v-if="rxManageMode === 'audit'" class="rxm-op-link" @click="rxmOpTip('视频问诊')">视频问诊</text>
+                  <view class="rxm-td col-op col-op-multi">
+                    <text class="rxm-op-link" @click="openRxChat(r, 'online')">在线问诊</text>
+                    <text class="rxm-op-link" @click="rxmOpTip('视频问诊')">视频问诊</text>
                     <text v-if="rxManageMode === 'audit'" class="rxm-op-link" @click="rxmOpTip('通过')">通过</text>
                     <text v-if="rxManageMode === 'audit'" class="rxm-op-link" @click="rxmOpTip('驳回')">驳回</text>
                     <text class="rxm-op-link" @click="openRxmDetail(r)">详情</text>
@@ -712,6 +712,34 @@
           </view>
         </view>
 
+        <!-- 在线问诊聊天窗（双端同步，聊天记录写入 b_rx.chatlog） -->
+        <view class="goods-mask" v-if="chatShow" @click="closeRxChat">
+          <view class="chat-panel" @click.stop>
+            <view class="gp-head">
+              <text class="gp-title">在线问诊</text>
+              <text class="gp-close x-close" @click="closeRxChat">×</text>
+            </view>
+            <scroll-view class="chat-body" scroll-y :scroll-into-view="'chatMsg' + (chatMessages.length - 1)">
+              <view class="chat-msg" v-for="(m, i) in chatMessages" :key="i" :id="'chatMsg' + i"
+                :class="m.role === 'patient' ? 'chat-right' : 'chat-left'">
+                <view class="chat-avatar">{{ m.role === 'patient' ? '患' : '医' }}</view>
+                <view class="chat-bubble" :class="'chat-' + m.type">
+                  <text v-if="m.type === 'text'">{{ m.text }}</text>
+                  <text v-else-if="m.type === 'card'" class="chat-card-text">{{ m.text }}</text>
+                  <image v-else-if="m.type === 'image'" class="chat-rx-img" :src="m.url" mode="widthFix"></image>
+                </view>
+              </view>
+            </scroll-view>
+            <view class="chat-foot">
+              <block v-if="chatSts === 1 && !isDoctor">
+                <view class="chat-answer" @click="sendRxChatReply('是')">是</view>
+                <view class="chat-answer" @click="sendRxChatReply('否')">否</view>
+              </block>
+              <text v-else class="chat-tip">{{ chatSts === 2 ? '问诊已完成，聊天记录已写入本条处方' : '等待患者回复…' }}</text>
+            </view>
+          </view>
+        </view>
+
         <view class="page-foot">© 2026 知生堂 · 处方审核与数据分析平台</view>
       </scroll-view>
     </view>
@@ -721,7 +749,7 @@
 
 <script>
 import LoginView from '@/components/login-view.vue'
-import { getNums, getChart, getExpire, getRxGoods, getRxOpts, getCommonGoods, saveRx, getDict, getMember, getRxManage, getDoctors, saveDoctor, getEmployees, saveEmployee, getMembers, saveMember } from '@/common/api'
+import { getNums, getChart, getExpire, getRxGoods, getRxOpts, getCommonGoods, saveRx, getDict, getMember, getRxManage, getDoctors, saveDoctor, getEmployees, saveEmployee, getMembers, saveMember, startRxChat, getRxChat, replyRxChat } from '@/common/api'
 import { getUser, getToken, clearAuth } from '@/common/auth'
 import { BASE_URL } from '@/common/config'
 
@@ -753,6 +781,12 @@ export default {
       // 审方管理·处方管理（b_rxv 全部列顺序，默认筛选待医师审核）
       rxManageKw: '',
       rxManageMode: 'user',
+      chatShow: false,
+      chatNo: '',
+      chatSts: 0,
+      chatMessages: [],
+      chatTimer: null,
+      chatWatch: null,
       rxManageStatus: '待医师审核',
       rxStatusTabs: ['待医师审核', '待药师审核', '已审核', '已驳回', '全部'],
       rxManageList: [],
@@ -1114,9 +1148,82 @@ export default {
         status: this.rxManageStatus === '全部' ? '' : this.rxManageStatus
       }).then((res) => {
         this.rxManageLoading = false
-        if (res.code === 200) this.rxManageList = res.data || []
-        else uni.showToast({ icon: 'none', title: res.msg || '获取处方失败' })
+        if (res.code === 200) {
+          this.rxManageList = res.data || []
+          this.startChatWatch()
+        } else uni.showToast({ icon: 'none', title: res.msg || '获取处方失败' })
       }).catch((err) => { this.rxManageLoading = false; this.handleAuthError(err) })
+    },
+    /* ====== 在线问诊（双端同步，记录存 b_rx.chatlog） ====== */
+    startChatWatch() {
+      if (this.chatWatch) return
+      this.chatWatch = setInterval(() => {
+        if (this.currentView !== 'rxManage' || !this.logged) {
+          clearInterval(this.chatWatch); this.chatWatch = null; return
+        }
+        if (this.chatShow) {
+          this.pollRxChat()
+        } else {
+          getRxChat({}).then((res) => {
+            if (res.code === 200 && res.data && Number(res.data.chatsts) === 1) {
+              this.chatNo = res.data.no
+              this.chatSts = 1
+              this.chatMessages = res.data.messages || []
+              this.chatShow = true
+              this.startChatPoll()
+            }
+          }).catch(() => {})
+        }
+      }, 2500)
+    },
+    startChatPoll() {
+      if (this.chatTimer) clearInterval(this.chatTimer)
+      this.chatTimer = setInterval(() => this.pollRxChat(), 2000)
+    },
+    pollRxChat() {
+      if (!this.chatNo) return
+      getRxChat({ no: this.chatNo }).then((res) => {
+        if (res.code === 200 && res.data) {
+          this.chatSts = Number(res.data.chatsts || 0)
+          this.chatMessages = res.data.messages || []
+          if (this.chatSts !== 1 && this.chatTimer) {
+            clearInterval(this.chatTimer); this.chatTimer = null
+          }
+        }
+      }).catch(() => {})
+    },
+    openRxChat(row) {
+      const no = String(row['编号'] || '')
+      if (!no) return
+      const fn = this.isDoctor ? startRxChat({ no }) : getRxChat({ no })
+      fn.then((res) => {
+        if (res.code !== 200) { uni.showToast({ icon: 'none', title: res.msg || '打开问诊失败' }); return }
+        const d = res.data || {}
+        if (!this.isDoctor && (!d.messages || d.messages.length === 0)) {
+          uni.showToast({ icon: 'none', title: '医生尚未发起在线问诊' }); return
+        }
+        this.chatNo = no
+        this.chatSts = Number(d.chatsts || 0)
+        this.chatMessages = d.messages || []
+        this.chatShow = true
+        if (this.chatSts === 1) this.startChatPoll()
+      }).catch((err) => this.handleAuthError(err))
+    },
+    sendRxChatReply(answer) {
+      if (!this.chatNo) return
+      replyRxChat({ no: this.chatNo, answer }).then((res) => {
+        if (res.code === 200 && res.data) {
+          this.chatSts = Number(res.data.chatsts || 0)
+          this.chatMessages = res.data.messages || []
+          if (this.chatSts !== 1 && this.chatTimer) {
+            clearInterval(this.chatTimer); this.chatTimer = null
+          }
+        } else uni.showToast({ icon: 'none', title: res.msg || '回复失败' })
+      }).catch((err) => this.handleAuthError(err))
+    },
+    closeRxChat() {
+      this.chatShow = false
+      if (this.chatTimer) { clearInterval(this.chatTimer); this.chatTimer = null }
     },
     /* ====== 审方管理·医师管理 ====== */
     docCell(row, key) {
@@ -2370,6 +2477,19 @@ export default {
 .rxm-td.col-op { flex: none; width: 120rpx; color: #1677ff; text-align: center; }
 .rxm-td.col-op.col-op-multi { width: 170rpx; }
 .rxm-op-link { display: block; color: #1677ff; line-height: 1.65; cursor: pointer; }
+.chat-panel { width: 92%; max-width: 1100rpx; height: 80vh; background: #f2f5f9; border-radius: 16rpx; display: flex; flex-direction: column; padding: 24rpx 28rpx; box-sizing: border-box; }
+.chat-body { flex: 1; overflow-y: auto; padding: 12rpx 0; }
+.chat-msg { display: flex; align-items: flex-start; margin-bottom: 28rpx; }
+.chat-left { justify-content: flex-start; }
+.chat-right { justify-content: flex-end; }
+.chat-avatar { width: 68rpx; height: 68rpx; border-radius: 50%; background: #c7d6e6; color: #3c6e9c; font-size: 26rpx; line-height: 68rpx; text-align: center; flex-shrink: 0; }
+.chat-right .chat-avatar { background: #f0d9c8; color: #a6673c; }
+.chat-bubble { max-width: 76%; margin: 0 16rpx; padding: 20rpx 26rpx; background: #fff; border-radius: 14rpx; font-size: 28rpx; line-height: 1.55; color: #1f2329; word-break: break-all; white-space: pre-line; box-shadow: 0 2rpx 8rpx rgba(0,0,0,.04); }
+.chat-card-text { font-size: 28rpx; line-height: 1.6; }
+.chat-rx-img { width: 100%; max-width: 440rpx; }
+.chat-foot { height: 112rpx; display: flex; align-items: center; justify-content: center; gap: 32rpx; border-top: 2rpx solid #e2e6ec; }
+.chat-answer { min-width: 160rpx; height: 68rpx; line-height: 68rpx; text-align: center; background: #1677ff; color: #fff; border-radius: 10rpx; font-size: 28rpx; cursor: pointer; }
+.chat-tip { font-size: 24rpx; color: #8a8f99; }
 .rxm-detail-grid { display: flex; flex-direction: column; gap: 16rpx; }
 .rxm-detail-row { display: flex; align-items: flex-start; gap: 16rpx; font-size: 26rpx; }
 .rxm-detail-label { width: 200rpx; flex-shrink: 0; text-align: right; color: #7d7563; }

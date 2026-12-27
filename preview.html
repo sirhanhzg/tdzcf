@@ -214,6 +214,18 @@
   .rxm-td.col-op { flex:none; width:60px; color:#1677ff; text-align:center; cursor:pointer; }
   .rxm-td.col-op.col-op-multi { width:90px; }
   .rxm-op-link { display:block; color:#1677ff; line-height:1.65; cursor:pointer; }
+  .chat-panel { width:92%; max-width:550px; height:80vh; background:#f2f5f9; border-radius:8px; display:flex; flex-direction:column; padding:14px 18px; box-sizing:border-box; }
+  .chat-body { flex:1; overflow-y:auto; padding:6px 0; }
+  .chat-msg { display:flex; align-items:flex-start; margin-bottom:16px; }
+  .chat-left { justify-content:flex-start; }
+  .chat-right { justify-content:flex-end; }
+  .chat-avatar { width:34px; height:34px; border-radius:50%; background:#c7d6e6; color:#3c6e9c; font-size:13px; line-height:34px; text-align:center; flex-shrink:0; }
+  .chat-right .chat-avatar { background:#f0d9c8; color:#a6673c; }
+  .chat-bubble { max-width:76%; margin:0 8px; padding:10px 14px; background:#fff; border-radius:8px; font-size:14px; line-height:1.55; color:#1f2329; word-break:break-all; white-space:pre-line; box-shadow:0 1px 4px rgba(0,0,0,.04); }
+  .chat-rx-img { width:100%; max-width:220px; display:block; }
+  .chat-foot { height:56px; display:flex; align-items:center; justify-content:center; gap:16px; border-top:1px solid #e2e6ec; }
+  .chat-answer { min-width:80px; height:34px; line-height:34px; text-align:center; background:#1677ff; color:#fff; border-radius:5px; font-size:14px; cursor:pointer; }
+  .chat-tip { font-size:12px; color:#8a8f99; }
   .rxm-detail-grid { display:flex; flex-direction:column; gap:8px; }
   .rxm-detail-row { display:flex; align-items:flex-start; gap:8px; font-size:13px; }
   .rxm-detail-label { width:100px; flex-shrink:0; text-align:right; color:#7d7563; }
@@ -817,6 +829,15 @@
         </div>
       </div>
 
+      <!-- 在线问诊聊天窗（双端同步，聊天记录写入 b_rx.chatlog） -->
+      <div class="goods-mask" id="chatMask" style="display:none" onclick="closeRxChat()">
+        <div class="chat-panel" onclick="event.stopPropagation()">
+          <div class="gp-head"><span class="gp-title">在线问诊</span><span class="gp-close x-close" onclick="closeRxChat()">×</span></div>
+          <div class="chat-body" id="chatBody"></div>
+          <div class="chat-foot" id="chatFoot"></div>
+        </div>
+      </div>
+
       <!-- 系统分类标签选择弹层 -->
       <div class="goods-mask" id="dictMask" style="display:none" onclick="closeDict()">
         <div class="goods-panel dict-panel" onclick="event.stopPropagation()">
@@ -1305,9 +1326,12 @@ function renderRxmStatus(){
 }
 function pickRxStatus(el,st){ RXM_STATUS=st; renderRxmStatus(); loadRxManage(); }
 function rxmOpHtml(i){
-  let h='<span class="rxm-td col-op'+(RXM_MODE==='audit'?' col-op-multi':'')+'">';
+  const no=escHtml(RXM_LIST[i]&&RXM_LIST[i]['编号']||'');
+  let h='<span class="rxm-td col-op col-op-multi">'+
+    '<span class="rxm-op-link" onclick="openRxChat(\''+no+'\')">在线问诊</span>'+
+    '<span class="rxm-op-link" onclick="rxmOpTip(\'视频问诊\')">视频问诊</span>';
   if(RXM_MODE==='audit'){
-    ['在线问诊','视频问诊','通过','驳回'].forEach(n=>{
+    ['通过','驳回'].forEach(n=>{
       h+='<span class="rxm-op-link" onclick="rxmOpTip(\''+n+'\')">'+n+'</span>';
     });
   }
@@ -1317,7 +1341,7 @@ function rxmOpTip(n){ alert(n+'模块构建中'); }
 function renderRxManage(){
   const box=document.getElementById('rxmTable');
   let h='<div class="rxm-tr rxm-th">'+RXM_LIST_COLS.map(c=>'<span class="rxm-td col-'+c[2]+'">'+c[1]+'</span>').join('')+
-    '<span class="rxm-td col-op'+(RXM_MODE==='audit'?' col-op-multi':'')+'">操作</span></div>';
+    '<span class="rxm-td col-op col-op-multi">操作</span></div>';
   RXM_LIST.forEach((r,i)=>{
     h+='<div class="rxm-tr">'+RXM_LIST_COLS.map(c=>'<span class="rxm-td col-'+c[2]+'">'+escHtml(rxmCell(r,c[0]))+'</span>').join('')+
        rxmOpHtml(i)+'</div>';
@@ -1332,11 +1356,84 @@ function openRxmDetail(i){
   document.getElementById('rxmDetailMask').style.display='flex';
 }
 function closeRxmDetail(){ document.getElementById('rxmDetailMask').style.display='none'; }
+
+/* ====== 在线问诊（双端同步，聊天记录写入 b_rx.chatlog） ====== */
+let CHAT_NO='', CHAT_STS=0, CHAT_MSGS=[], CHAT_TIMER=null, CHAT_WATCH=null;
+function renderChat(){
+  const body=document.getElementById('chatBody');
+  body.innerHTML=CHAT_MSGS.map(m=>{
+    const right=m.role==='patient';
+    let content='';
+    if(m.type==='image') content='<img class="chat-rx-img" src="'+escHtml(m.url||'')+'">';
+    else content='<span>'+escHtml(m.text||'')+'</span>';
+    return '<div class="chat-msg '+(right?'chat-right':'chat-left')+'">'+
+      '<div class="chat-avatar">'+(right?'患':'医')+'</div>'+
+      '<div class="chat-bubble">'+content+'</div></div>';
+  }).join('');
+  body.scrollTop=body.scrollHeight;
+  const foot=document.getElementById('chatFoot');
+  if(CHAT_STS===1 && !IS_DOCTOR){
+    foot.innerHTML='<span class="chat-answer" onclick="sendRxChatReply(\'是\')">是</span><span class="chat-answer" onclick="sendRxChatReply(\'否\')">否</span>';
+  } else {
+    foot.innerHTML='<span class="chat-tip">'+(CHAT_STS===2?'问诊已完成，聊天记录已写入本条处方':'等待患者回复…')+'</span>';
+  }
+}
+function startChatWatch(){
+  if(CHAT_WATCH) return;
+  CHAT_WATCH=setInterval(()=>{
+    if(document.getElementById('rxManageView').style.display==='none'){ clearInterval(CHAT_WATCH); CHAT_WATCH=null; return; }
+    if(document.getElementById('chatMask').style.display==='flex') pollRxChat();
+    else api('/rx/chat/get',{}).then(r=>{
+      if(r.code===200&&r.data&&Number(r.data.chatsts)===1){
+        CHAT_NO=r.data.no; CHAT_STS=1; CHAT_MSGS=r.data.messages||[];
+        document.getElementById('chatMask').style.display='flex'; renderChat(); startChatPoll();
+      }
+    }).catch(()=>{});
+  },2500);
+}
+function startChatPoll(){
+  if(CHAT_TIMER) clearInterval(CHAT_TIMER);
+  CHAT_TIMER=setInterval(pollRxChat,2000);
+}
+function pollRxChat(){
+  if(!CHAT_NO) return;
+  api('/rx/chat/get',{no:CHAT_NO}).then(r=>{
+    if(r.code===200&&r.data){
+      CHAT_STS=Number(r.data.chatsts||0); CHAT_MSGS=r.data.messages||[]; renderChat();
+      if(CHAT_STS!==1&&CHAT_TIMER){ clearInterval(CHAT_TIMER); CHAT_TIMER=null; }
+    }
+  }).catch(()=>{});
+}
+function openRxChat(no){
+  if(!no) return;
+  const fn=IS_DOCTOR?api('/rx/chat/start',{no}):api('/rx/chat/get',{no});
+  fn.then(r=>{
+    if(r.code!==200){ alert(r.msg||'打开问诊失败'); return; }
+    const d=r.data||{};
+    if(!IS_DOCTOR&&(!d.messages||!d.messages.length)){ alert('医生尚未发起在线问诊'); return; }
+    CHAT_NO=no; CHAT_STS=Number(d.chatsts||0); CHAT_MSGS=d.messages||[];
+    document.getElementById('chatMask').style.display='flex'; renderChat();
+    if(CHAT_STS===1) startChatPoll();
+  }).catch(e=>alert('打开问诊失败：'+(e.message||e)));
+}
+function sendRxChatReply(answer){
+  if(!CHAT_NO) return;
+  api('/rx/chat/reply',{no:CHAT_NO,answer}).then(r=>{
+    if(r.code===200&&r.data){
+      CHAT_STS=Number(r.data.chatsts||0); CHAT_MSGS=r.data.messages||[]; renderChat();
+      if(CHAT_STS!==1&&CHAT_TIMER){ clearInterval(CHAT_TIMER); CHAT_TIMER=null; }
+    } else alert(r.msg||'回复失败');
+  }).catch(e=>alert('回复失败：'+(e.message||e)));
+}
+function closeRxChat(){
+  document.getElementById('chatMask').style.display='none';
+  if(CHAT_TIMER){ clearInterval(CHAT_TIMER); CHAT_TIMER=null; }
+}
 async function loadRxManage(){
   const kw=document.getElementById('rxmKw').value.trim();
   try{
     const r=await api('/rx/manage',{kw,status:RXM_STATUS==='全部'?'':RXM_STATUS});
-    if(r.code===200){ RXM_LIST=r.data||[]; renderRxManage(); }
+    if(r.code===200){ RXM_LIST=r.data||[]; renderRxManage(); startChatWatch(); }
     else alert(r.msg||'获取处方失败');
   }catch(e){ alert('获取处方失败：'+(e.message||e)); }
 }
