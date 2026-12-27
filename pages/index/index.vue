@@ -697,19 +697,30 @@
           </view>
         </view>
 
-        <!-- 处方详情弹层（b_rxv 全字段只读） -->
-        <view class="goods-mask" v-if="rxmDetail" @click="closeRxmDetail">
-          <view class="goods-panel doctor-panel" @click.stop>
+        <!-- 处方详情左侧抽屉（基本信息 + 处方笺） -->
+        <view class="goods-mask rxm-drawer-mask" v-if="rxmDetail" @click="closeRxmDetail">
+          <view class="rxm-drawer" @click.stop>
             <view class="gp-head">
               <text class="gp-title">处方详情</text>
               <text class="gp-close x-close" @click="closeRxmDetail">×</text>
             </view>
-            <scroll-view class="dp-body" scroll-y>
-              <view class="rxm-detail-grid">
-                <view class="rxm-detail-row" v-for="c in rxManageCols" :key="c">
-                  <text class="rxm-detail-label">{{ c }}</text>
-                  <text class="rxm-detail-val">{{ rxmDetailVal(c) }}</text>
+            <scroll-view class="rxm-drawer-body" scroll-y>
+              <view class="rxd-sec-title">基本信息</view>
+              <view class="rxd-grid">
+                <view class="rxd-row" v-for="(row, ri) in rxmDetailRows" :key="ri">
+                  <view class="rxd-cell" v-for="(cell, ci) in row" :key="ci">
+                    <text class="rxd-label">{{ cell.label }}</text>
+                    <text class="rxd-val">{{ cell.value }}</text>
+                  </view>
                 </view>
+              </view>
+              <view class="rxd-sec-title">处方笺</view>
+              <view class="rxd-paper">
+                <image v-if="rxmPaperImg" class="rxd-paper-img" :src="rxmPaperImg" mode="widthFix"></image>
+                <text v-else class="rxd-paper-tip">{{ rxmPaperLoading ? '处方图片生成中...' : '暂无处方图片' }}</text>
+              </view>
+              <view class="rxd-paper-foot">
+                <view class="rxd-refresh-btn" @click="loadRxmPaper()">刷新处方图片</view>
               </view>
             </scroll-view>
           </view>
@@ -752,7 +763,7 @@
 
 <script>
 import LoginView from '@/components/login-view.vue'
-import { getNums, getChart, getExpire, getRxGoods, getRxOpts, getCommonGoods, saveRx, getDict, getMember, getRxManage, getDoctors, saveDoctor, getEmployees, saveEmployee, getMembers, saveMember, startRxChat, getRxChat, replyRxChat } from '@/common/api'
+import { getNums, getChart, getExpire, getRxGoods, getRxOpts, getCommonGoods, saveRx, getDict, getMember, getRxManage, getDoctors, saveDoctor, getEmployees, saveEmployee, getMembers, saveMember, startRxChat, getRxChat, replyRxChat, getRxPaperImage } from '@/common/api'
 import { getUser, getToken, clearAuth } from '@/common/auth'
 import { BASE_URL } from '@/common/config'
 
@@ -795,6 +806,8 @@ export default {
       rxManageList: [],
       rxManageLoading: false,
       rxmDetail: null,
+      rxmPaperImg: '',
+      rxmPaperLoading: false,
       rxmColumns: [
         { key: '机构', label: '来源门店', cls: 'org' },
         { key: '处方类型', label: '处方类型', cls: 'type' },
@@ -924,6 +937,38 @@ export default {
     }
   },
   computed: {
+    /** 处方详情左侧抽屉：按截图顺序的两列基本信息 */
+    rxmDetailRows() {
+      const r = this.rxmDetail || {}
+      const nz = (k) => {
+        const v = r[k]
+        const s = v === null || v === undefined ? '' : String(v).trim()
+        return s === '' ? '--' : s
+      }
+      let sex = nz('性别')
+      if (sex === '1') sex = '男'
+      else if (sex === '2') sex = '女'
+      let age = nz('年龄')
+      if (age !== '--' && age.indexOf('岁') < 0) age += '岁'
+      if (Number(r['月份']) > 0) age += ' | ' + nz('月份') + '月'
+      const created = [nz('开方日期'), nz('开方时间')].filter((x) => x !== '--').join(' ')
+      const pairs = [
+        ['姓名：', nz('姓名')], ['处方状态：', nz('状态')],
+        ['年龄：', age], ['编号：', nz('编号')],
+        ['性别：', sex], ['创建时间：', created],
+        ['证件号：', nz('证件号')], ['医院名称：', nz('机构')],
+        ['手机号：', nz('监护人手机号')], ['处方类型：', nz('处方类型')],
+        ['地址：', nz('地址')], ['咨询方式：', nz('咨询方式')],
+        ['主诉：', nz('主诉')], ['处方医生：', nz('医师')],
+        ['诊断：', nz('诊断')], ['药师：', nz('药师')],
+        ['过敏史：', nz('过敏史')], ['病历信息：', nz('imgurl') !== '--' ? '已上传' : '--']
+      ]
+      const rows = []
+      for (let i = 0; i < pairs.length; i += 2) {
+        rows.push([{ label: pairs[i][0], value: pairs[i][1] }, { label: pairs[i + 1][0], value: pairs[i + 1][1] }])
+      }
+      return rows
+    },
     goodsPages() { return Math.max(1, Math.ceil(this.goodsTotal / this.goodsSize)) },
     commonPages() { return Math.max(1, Math.ceil(this.commonTotal / this.commonSize)) },
     todayText() {
@@ -1135,15 +1180,23 @@ export default {
       }
       return v || '--'
     },
-    rxmDetailVal(key) {
-      const v = this.rxmDetail ? this.rxmDetail[key] : ''
-      const s = v === null || v === undefined ? '' : String(v)
-      if (key === '药品信息' && s.trim()) {
-        return s.split(',').map((p) => p.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n')
-      }
-      return s
+    /** 取处方笺图片（按编号向互联网医院公开接口获取，刷新时重新生成） */
+    loadRxmPaper() {
+      if (!this.rxmDetail) return
+      const no = String(this.rxmDetail['编号'] || '')
+      if (!no) { this.rxmPaperImg = ''; this.rxmPaperLoading = false; return }
+      this.rxmPaperLoading = true
+      this.rxmPaperImg = ''
+      getRxPaperImage(no).then((url) => {
+        if (!this.rxmDetail || String(this.rxmDetail['编号']) !== no) return
+        this.rxmPaperImg = url
+        this.rxmPaperLoading = false
+      })
     },
-    openRxmDetail(row) { this.rxmDetail = row },
+    openRxmDetail(row) {
+      this.rxmDetail = row
+      this.loadRxmPaper()
+    },
     rxmOpTip(name) { uni.showToast({ icon: 'none', title: name + '模块构建中' }) },
     rxmHasChat(row) { return !!String((row && row['问诊内容']) || '').trim() },
     openRxmChatLog(row) {
@@ -1164,7 +1217,7 @@ export default {
       this.chatShow = true
       if (this.chatSts === 1) this.startChatPoll()
     },
-    closeRxmDetail() { this.rxmDetail = null },
+    closeRxmDetail() { this.rxmDetail = null; this.rxmPaperImg = ''; this.rxmPaperLoading = false },
     loadRxManage() {
       this.rxManageLoading = true
       getRxManage({
@@ -2516,10 +2569,22 @@ export default {
 .chat-foot { height: 112rpx; display: flex; align-items: center; justify-content: center; gap: 32rpx; border-top: 2rpx solid #e2e6ec; }
 .chat-answer { min-width: 160rpx; height: 68rpx; line-height: 68rpx; text-align: center; background: #1677ff; color: #fff; border-radius: 10rpx; font-size: 28rpx; cursor: pointer; }
 .chat-tip { font-size: 24rpx; color: #8a8f99; }
-.rxm-detail-grid { display: flex; flex-direction: column; gap: 16rpx; }
-.rxm-detail-row { display: flex; align-items: flex-start; gap: 16rpx; font-size: 26rpx; }
-.rxm-detail-label { width: 200rpx; flex-shrink: 0; text-align: right; color: #7d7563; }
-.rxm-detail-val { flex: 1; color: #3a3630; word-break: break-all; }
+/* 处方详情左侧抽屉 */
+.rxm-drawer-mask { justify-content: flex-start; align-items: stretch; }
+.rxm-drawer { width: 41%; min-width: 960rpx; max-width: 92%; height: 100%; background: #fff; display: flex; flex-direction: column; box-shadow: 6rpx 0 28rpx rgba(0,0,0,.12); }
+.rxm-drawer .gp-head { flex-shrink: 0; border-bottom: 2rpx solid #e8e8e8; padding: 24rpx 36rpx; margin-bottom: 0; }
+.rxm-drawer-body { flex: 1; overflow-y: auto; padding: 20rpx 36rpx 60rpx; box-sizing: border-box; }
+.rxd-sec-title { position: relative; font-size: 28rpx; font-weight: 600; color: #303133; margin: 28rpx 0 24rpx; padding-left: 16rpx; }
+.rxd-sec-title::after { content: ''; position: absolute; left: 140rpx; right: 0; top: 50%; height: 2rpx; background: #e6e6e6; }
+.rxd-row { display: flex; gap: 28rpx; margin-bottom: 20rpx; }
+.rxd-cell { flex: 1; min-width: 0; display: flex; align-items: flex-start; font-size: 24rpx; line-height: 1.75; }
+.rxd-label { flex: none; width: 152rpx; text-align: right; color: #909399; margin-right: 12rpx; }
+.rxd-val { flex: 1; color: #1f2329; font-weight: 600; word-break: break-all; }
+.rxd-paper { text-align: center; }
+.rxd-paper-img { width: 90%; }
+.rxd-paper-tip { font-size: 26rpx; color: #909399; line-height: 120rpx; }
+.rxd-paper-foot { text-align: center; margin-top: 24rpx; }
+.rxd-refresh-btn { display: inline-block; padding: 14rpx 36rpx; background: #ff7d2d; color: #fff; border-radius: 8rpx; font-size: 26rpx; cursor: pointer; }
 .dm-search-wrap { position: relative; flex: 1; max-width: 480rpx; }
 .dm-search { flex: 1; width: 100%; max-width: none; padding-right: 56rpx; box-sizing: border-box; }
 .dm-search-clear { position: absolute; right: 12rpx; top: 50%; transform: translateY(-50%); width: 40rpx; height: 40rpx; line-height: 40rpx; text-align: center; font-size: 32rpx; color: #8c8578; cursor: pointer; }
