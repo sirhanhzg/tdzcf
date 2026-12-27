@@ -2501,8 +2501,8 @@ export default {
 .rxm-td.col-op { flex: none; width: 120rpx; color: #1677ff; text-align: center; }
 .rxm-td.col-op.col-op-multi { width: 170rpx; }
 .rxm-op-link { display: block; color: #1677ff; line-height: 1.65; cursor: pointer; }
-.rxm-td.col-chat { flex: none; width: 144rpx; text-align: center; }
-.rxm-chat-icon { display: inline-block; width: 96rpx; height: 96rpx; vertical-align: middle; cursor: pointer; }
+.rxm-td.col-chat { flex: none; width: 120rpx; text-align: center; }
+.rxm-chat-icon { display: inline-block; width: 64rpx; height: 64rpx; vertical-align: middle; cursor: pointer; }
 .rxm-chat-icon.off { opacity: .45; filter: grayscale(1); }
 .chat-panel { width: 92%; max-width: 1100rpx; height: 80vh; background: #f2f5f9; border-radius: 16rpx; display: flex; flex-direction: column; padding: 24rpx 28rpx; box-sizing: border-box; }
 .chat-body { flex: 1; overflow-y: auto; padding: 12rpx 0; }
